@@ -11,6 +11,7 @@ import { api, errorMessage } from "@/lib/api-client";
 import { useAutosave } from "@/hooks";
 import { Alert, Button, FileUploadButton, RoleBadge } from "@/components/ui";
 import { EditorToolbar } from "./EditorToolbar";
+import { ExportMenu } from "./ExportMenu";
 import { SaveIndicator } from "./SaveIndicator";
 import { SharePanel } from "./SharePanel";
 import { TitleInput } from "./TitleInput";
@@ -46,6 +47,7 @@ function EditorWorkspace({ doc }: { doc: DocDetail }) {
   const [showShare, setShowShare] = useState(isOwner);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [title, setTitle] = useState(doc.title);
 
   const saveContent = useCallback(
     (content: string) => api.patch(`/api/documents/${doc.id}`, { content }),
@@ -99,9 +101,10 @@ function EditorWorkspace({ doc }: { doc: DocDetail }) {
         <Link href="/" className="text-sm text-gray-500 hover:text-gray-800" aria-label="Back to documents">
           ← Docs
         </Link>
-        <TitleInput docId={doc.id} initialTitle={doc.title} editable={can(doc.role, "rename")} />
+        <TitleInput docId={doc.id} initialTitle={doc.title} editable={can(doc.role, "rename")} onSaved={setTitle} />
         <RoleBadge role={doc.role} />
         {canEdit && <SaveIndicator status={autosave.status} error={autosave.error} onRetry={autosave.flush} />}
+        <ExportMenu editor={editor} title={title} />
         <Button onClick={() => setShowShare((v) => !v)} aria-expanded={showShare}>
           {showShare ? "Hide sharing" : `Share${shares.length ? ` (${shares.length})` : ""}`}
         </Button>

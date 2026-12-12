@@ -37,16 +37,17 @@ Quick review path: sign in as Alice, create a document, format some text, share 
 - Sharing by email with editor or viewer access, change access, remove access
 - Separate "My documents" and "Shared with me" lists with role badges
 - Viewer access is read-only, enforced on the server
-- Postgres persistence, input validation, error messages, 16 automated tests
+- Postgres persistence, input validation, error messages, 18 automated tests
 - Stretch: role-based sharing (editor vs viewer)
+- Stretch: export to Markdown (.md) and HTML
 
 **Not built (intentional scope cuts)**
 - Real-time co-editing (last save wins)
-- Comments, version history, export
+- Comments, version history, PDF export
 - Real authentication
 
 **Next 2 to 4 hours**
 1. Version history with restore
 2. Warn when someone else saved first (conflict detection)
-3. Export to Markdown and PDF
+3. Export to PDF
 4. Playwright browser test of the share flow

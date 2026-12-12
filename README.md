@@ -12,6 +12,7 @@ A lightweight collaborative document editor, built for the Ajaia AI-Native Full 
 - **File upload:** import a `.txt`, `.md` or `.docx` file (max 2 MB) as a new document, or insert a file into the open document
 - **Sharing:** the owner shares by email with "Can edit" or "Can view" access, changes access, or removes it
 - **Owned vs shared:** the home page lists "My documents" and "Shared with me" separately, with role badges
+- **Export:** download any document as Markdown (.md) or a web page (.html)
 - **Persistence:** documents and shares are stored in Postgres and survive refreshes and redeploys
 
 ## Demo accounts
@@ -59,6 +60,7 @@ npm run build
 - `tests/access.test.ts`: role and permission rules
 - `tests/validation.test.ts`: input validation
 - `tests/importers.test.ts`: .txt, .md and .docx conversion and rejection of bad files
+- `tests/export.test.ts`: Markdown and HTML export
 - `tests/sharing.integration.test.ts`: the full sharing flow against a real database (owner, viewer, editor, revoke). It is skipped when no database is configured.
 
 To run the integration test: `DATABASE_URL="postgresql://..." npm test`
@@ -89,6 +91,7 @@ src/
     users/             Seeded demo users
     api-client/        Typed fetch wrapper
     format/            Date formatting
+    export/            Markdown and HTML export
   server/              Server-only code
     db/                Postgres pool and auto schema setup
     documents/         Data access with permission checks

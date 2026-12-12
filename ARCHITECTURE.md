@@ -49,12 +49,12 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
 - Comments, suggestions and version history
 - Real authentication and user sign-up
 - Images, tables and links in the editor
-- Export to PDF or Word
+- Export to PDF or Word (Markdown and HTML export are included)
 
 ## What I would build next with 2 to 4 more hours
 
 1. Version history: save a snapshot on each save, with a list to view and restore
 2. Conflict detection: send `updatedAt` with each save and warn if someone else saved first
-3. Export to Markdown and PDF
+3. Export to PDF
 4. Playwright end-to-end test for the share flow in the browser
 5. Real auth (for example Auth.js with email magic links)

@@ -25,7 +25,7 @@
 
 ## How I verified correctness, UX and reliability
 
-- **Automated tests:** 16 Vitest tests. The integration test runs the whole sharing flow against a real Postgres database: viewer cannot edit, editor can edit but cannot share or delete, revoking access works.
+- **Automated tests:** 18 Vitest tests. The integration test runs the whole sharing flow against a real Postgres database: viewer cannot edit, editor can edit but cannot share or delete, revoking access works.
 - **Type check, lint and production build** all pass with no errors.
 - **API checks with curl:** empty titles rejected, unsupported file types rejected with a clear message, unauthenticated requests get 401, invalid ids get 404.
 - **Browser click-through:** signed in as Alice, typed bold text, confirmed "All changes saved", reloaded and confirmed it persisted. Signed in as Bob and confirmed the document shows under "Shared with me" and opens read-only.

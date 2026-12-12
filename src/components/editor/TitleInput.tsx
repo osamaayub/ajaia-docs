@@ -8,10 +8,11 @@ interface Props {
   docId: string;
   initialTitle: string;
   editable: boolean;
+  onSaved?: (title: string) => void;
 }
 
 /** Inline document title. Saves on blur or Enter, and reverts if the save fails. */
-export function TitleInput({ docId, initialTitle, editable }: Props) {
+export function TitleInput({ docId, initialTitle, editable, onSaved }: Props) {
   const [title, setTitle] = useState(initialTitle);
   const [saved, setSaved] = useState(initialTitle);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +29,7 @@ export function TitleInput({ docId, initialTitle, editable }: Props) {
       setSaved(res.title);
       setTitle(res.title);
       setError(null);
+      onSaved?.(res.title);
     } catch (e) {
       setError(errorMessage(e));
       setTitle(saved);
