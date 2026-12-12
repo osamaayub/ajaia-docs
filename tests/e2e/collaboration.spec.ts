@@ -202,6 +202,7 @@ test("tables, pictures and PDF, Word and Markdown downloads", async ({ browser }
 
   await page.keyboard.press("Control+End");
   await page.getByRole("button", { name: "Insert table" }).click();
+  await expect(body(page)).toBeFocused(); // the button must not take the cursor out of the document
   await page.keyboard.type("Name");
   await expect(body(page).locator("th").first()).toHaveText("Name");
   await page.getByRole("toolbar", { name: "Table" }).getByRole("button", { name: "Add row below" }).click();

@@ -556,6 +556,7 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
               <button
                 type="button"
                 disabled={mode !== "editing"}
+                onMouseDown={(e) => e.preventDefault()} // keep the cursor in the document
                 onClick={() => imageInput.current?.click()}
                 aria-label="Insert image"
                 title="Insert image"
@@ -566,6 +567,7 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
               <button
                 type="button"
                 disabled={mode !== "editing"}
+                onMouseDown={(e) => e.preventDefault()} // keep the cursor in the document
                 onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
                 aria-label="Insert table"
                 title="Insert table"
@@ -576,6 +578,7 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
               <button
                 type="button"
                 disabled={mode !== "editing"}
+                onMouseDown={(e) => e.preventDefault()} // keep the cursor in the document
                 onClick={() => insertInput.current?.click()}
                 title="Insert content from a .txt, .md or .docx file"
                 className="flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-sm text-ink-soft hover:bg-black/5 disabled:opacity-40"

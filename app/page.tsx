@@ -7,14 +7,12 @@ export const metadata: Metadata = {
   title: "Documents",
 };
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
+export default async function HomePage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const { filter } = await searchParams;
-  const initialFilter = filter === "owned" || filter === "shared" ? filter : "all";
   return (
     <main className="bg-sheet">
-      <Dashboard user={user} initialFilter={initialFilter} />
+      <Dashboard user={user} />
     </main>
   );
 }
