@@ -37,7 +37,7 @@ export function TitleInput({ docId, initialTitle, editable, onSaved }: Props) {
   }
 
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0">
       <input
         value={title}
         readOnly={!editable}
@@ -52,9 +52,10 @@ export function TitleInput({ docId, initialTitle, editable, onSaved }: Props) {
             e.currentTarget.blur();
           }
         }}
-        className="w-full truncate rounded px-1 py-0.5 text-lg font-medium text-gray-900 hover:bg-gray-50 focus:bg-white focus:outline-blue-500 read-only:hover:bg-transparent"
+        placeholder="Untitled document"
+        className="w-full truncate rounded-md border border-transparent px-1.5 py-0.5 text-[15px] font-semibold text-ink hover:border-line focus:border-accent focus:bg-sheet focus:outline-none read-only:hover:border-transparent"
       />
-      {error && <p className="px-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="px-1.5 text-xs text-danger">{error}</p>}
     </div>
   );
 }

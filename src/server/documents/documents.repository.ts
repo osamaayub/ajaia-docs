@@ -12,7 +12,13 @@ export interface DocumentRow {
   updatedAt: string;
 }
 
+const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
+const decodeEntities = (s: string) => s.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m] ?? m);
+
 const iso = (d: unknown) => (d as Date).toISOString();
+
+// First words of the document as plain text, for the dashboard preview.
+const PREVIEW_SQL = `left(regexp_replace(d.content, '<[^>]+>', ' ', 'g'), 240) AS preview`;
 
 export async function findDocumentById(id: string): Promise<DocumentRow | null> {
   const { rows } = await (await db()).query(
@@ -43,11 +49,12 @@ const toSummary = (r: Record<string, unknown>, role: Role): DocSummary => ({
   ownerName: r.owner_name as string,
   role,
   shareCount: (r.share_count as number | undefined) ?? 0,
+  preview: decodeEntities((r.preview as string | null) ?? "").replace(/\s+/g, " ").trim(),
 });
 
 export async function findOwnedDocuments(userId: string): Promise<DocSummary[]> {
   const { rows } = await (await db()).query(
-    `SELECT d.id, d.title, d.updated_at, u.name AS owner_name,
+    `SELECT d.id, d.title, d.updated_at, u.name AS owner_name, ${PREVIEW_SQL},
             (SELECT count(*) FROM document_shares s WHERE s.document_id = d.id)::int AS share_count
        FROM documents d JOIN users u ON u.id = d.owner_id
       WHERE d.owner_id = $1
@@ -59,7 +66,7 @@ export async function findOwnedDocuments(userId: string): Promise<DocSummary[]> 
 
 export async function findSharedDocuments(userId: string): Promise<DocSummary[]> {
   const { rows } = await (await db()).query(
-    `SELECT d.id, d.title, d.updated_at, u.name AS owner_name, s.role
+    `SELECT d.id, d.title, d.updated_at, u.name AS owner_name, s.role, ${PREVIEW_SQL}
        FROM document_shares s
        JOIN documents d ON d.id = s.document_id
        JOIN users u ON u.id = d.owner_id

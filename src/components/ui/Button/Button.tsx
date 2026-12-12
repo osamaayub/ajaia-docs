@@ -1,24 +1,33 @@
-import type { ButtonHTMLAttributes } from "react";
+import { forwardRef, type ButtonHTMLAttributes } from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "danger-solid";
+type Size = "sm" | "md";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300",
-  secondary: "border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 disabled:text-gray-400",
-  ghost: "text-gray-700 hover:bg-gray-100 disabled:text-gray-300",
-  danger: "text-red-600 hover:bg-red-50 disabled:text-red-300",
+  primary: "bg-accent text-white hover:bg-accent-strong disabled:bg-accent/40",
+  secondary: "border border-line bg-sheet text-ink hover:border-ink-soft/40 hover:bg-desk/60 disabled:text-muted",
+  ghost: "text-ink-soft hover:bg-desk disabled:text-muted/60",
+  danger: "text-danger hover:bg-danger/10 disabled:text-danger/40",
+  "danger-solid": "bg-danger text-white hover:bg-danger/90 disabled:bg-danger/40",
 };
 
-export function Button({
-  variant = "secondary",
-  className = "",
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+const SIZES: Record<Size, string> = {
+  sm: "h-8 px-2.5 text-[13px]",
+  md: "h-9 px-3.5 text-sm",
+};
+
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size };
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = "secondary", size = "md", className = "", type = "button", ...props },
+  ref,
+) {
   return (
     <button
-      type="button"
-      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed ${VARIANTS[variant]} ${className}`}
+      ref={ref}
+      type={type}
+      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...props}
     />
   );
-}
+});

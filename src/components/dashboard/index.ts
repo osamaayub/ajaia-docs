@@ -1,2 +1,5 @@
 export * from "./Dashboard";
-export * from "./DocumentList";
+export * from "./DashboardToolbar";
+export * from "./DocumentCard";
+export * from "./DocumentGrid";
+export * from "./StartStrip";

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { ShareInfo, ShareRole } from "@/types";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { SEED_USERS } from "@/lib/users";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Avatar, Button, useToast } from "@/components/ui";
 
 interface Props {
   docId: string;
@@ -13,9 +13,18 @@ interface Props {
   shares: ShareInfo[];
   isOwner: boolean;
   onChange: (shares: ShareInfo[]) => void;
+  onClose: () => void;
 }
 
-export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChange }: Props) {
+const ROLE_OPTIONS: { value: ShareRole; label: string }[] = [
+  { value: "editor", label: "Can edit" },
+  { value: "viewer", label: "Can view" },
+];
+
+const selectClass = "h-8 rounded-md border border-line bg-sheet px-2 text-[13px] focus:border-accent focus:outline-none";
+
+export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChange, onClose }: Props) {
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<ShareRole>("editor");
   const [busy, setBusy] = useState(false);
@@ -23,11 +32,12 @@ export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChang
 
   const suggestions = SEED_USERS.filter((u) => u.id !== ownerId && !shares.some((s) => s.userId === u.id));
 
-  async function run(action: () => Promise<{ shares: ShareInfo[] }>) {
+  async function run(action: () => Promise<{ shares: ShareInfo[] }>, success: string) {
     setBusy(true);
     setError(null);
     try {
       onChange((await action()).shares);
+      toast(success);
       return true;
     } catch (e) {
       setError(errorMessage(e));
@@ -37,103 +47,133 @@ export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChang
     }
   }
 
-  async function onSubmit(e: FormEvent) {
+  async function share(e: FormEvent) {
     e.preventDefault();
-    const okay = await run(() => api.post(endpoints.shares(docId), { email, role }));
-    if (okay) setEmail("");
+    const name = SEED_USERS.find((u) => u.email === email.trim().toLowerCase())?.name ?? email;
+    if (await run(() => api.post(endpoints.shares(docId), { email, role }), `Shared with ${name}`)) setEmail("");
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast("Link copied. Only people with access can open it.");
+    } catch {
+      toast("Could not copy the link", "error");
+    }
   }
 
   return (
-    <aside className="space-y-4 rounded-lg border border-gray-200 bg-white p-4" aria-label="Sharing">
-      <h2 className="font-semibold">Sharing</h2>
+    <aside aria-label="Sharing" className="flex h-full flex-col bg-sheet">
+      <div className="flex items-center justify-between border-b border-line px-5 py-4">
+        <h2 className="font-semibold">Share</h2>
+        <button type="button" onClick={onClose} aria-label="Close sharing" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-desk hover:text-ink">
+          ×
+        </button>
+      </div>
 
-      <ul className="space-y-2 text-sm">
-        <li className="flex justify-between">
-          <span>{ownerName}</span>
-          <span className="text-gray-500">Owner</span>
-        </li>
-        {shares.map((s) => (
-          <li key={s.userId} className="flex items-center justify-between gap-2">
-            <span className="min-w-0">
-              <span className="block truncate">{s.name}</span>
-              <span className="block truncate text-xs text-gray-500">{s.email}</span>
-            </span>
-            {isOwner ? (
-              <span className="flex items-center gap-1">
-                <select
-                  value={s.role}
-                  disabled={busy}
-                  aria-label={`Access for ${s.name}`}
-                  onChange={(e) =>
-                    run(() => api.post(endpoints.shares(docId), { email: s.email, role: e.target.value }))
-                  }
-                  className="rounded border border-gray-300 px-1 py-0.5 text-xs"
-                >
-                  <option value="editor">Can edit</option>
-                  <option value="viewer">Can view</option>
-                </select>
-                <Button
-                  variant="danger"
-                  className="px-2 py-0.5 text-xs"
-                  disabled={busy}
-                  aria-label={`Remove ${s.name}`}
-                  onClick={() => run(() => api.del(endpoints.share(docId, s.userId)))}
-                >
-                  Remove
-                </Button>
-              </span>
-            ) : (
-              <span className="text-xs text-gray-500">{s.role === "editor" ? "Can edit" : "Can view"}</span>
+      <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+        {isOwner ? (
+          <form onSubmit={share} className="space-y-2">
+            <label className="block text-sm font-medium" htmlFor="share-email">
+              Add people
+            </label>
+            <input
+              id="share-email"
+              type="email"
+              required
+              value={email}
+              list="share-suggestions"
+              placeholder="Email, e.g. bob@ajaia.test"
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-9 w-full rounded-md border border-line px-3 text-sm placeholder:text-muted focus:border-accent focus:outline-none"
+            />
+            <datalist id="share-suggestions">
+              {suggestions.map((u) => (
+                <option key={u.id} value={u.email}>{u.name}</option>
+              ))}
+            </datalist>
+            <div className="flex gap-2">
+              <select value={role} onChange={(e) => setRole(e.target.value as ShareRole)} aria-label="Access level" className={`${selectClass} h-9 flex-1`}>
+                {ROLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+              <Button type="submit" variant="primary" disabled={busy || !email.trim()}>Share</Button>
+            </div>
+            {suggestions.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {suggestions.map((u) => (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => setEmail(u.email)}
+                    className="flex items-center gap-1.5 rounded-full border border-line py-0.5 pl-0.5 pr-2.5 text-xs text-ink-soft hover:border-accent hover:text-ink"
+                  >
+                    <Avatar name={u.name} seed={u.id} size="sm" /> {u.name}
+                  </button>
+                ))}
+              </div>
             )}
-          </li>
-        ))}
-      </ul>
+          </form>
+        ) : (
+          <p className="rounded-md bg-desk px-3 py-2 text-sm text-ink-soft">Only {ownerName} can change who has access.</p>
+        )}
 
-      {isOwner ? (
-        <form onSubmit={onSubmit} className="space-y-2 border-t border-gray-100 pt-3">
-          <label className="block text-xs font-medium text-gray-600" htmlFor="share-email">
-            Share with (email)
-          </label>
-          <input
-            id="share-email"
-            type="email"
-            required
-            value={email}
-            list="share-suggestions"
-            placeholder="bob@ajaia.test"
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
-          />
-          <datalist id="share-suggestions">
-            {suggestions.map((u) => (
-              <option key={u.id} value={u.email}>
-                {u.name}
-              </option>
+        <Alert message={error} onClose={() => setError(null)} />
+
+        <section className="space-y-3">
+          <h3 className="text-sm font-medium">People with access</h3>
+          <ul className="space-y-3">
+            <li className="flex items-center gap-3">
+              <Avatar name={ownerName} seed={ownerId} />
+              <span className="min-w-0 flex-1 truncate text-sm">{ownerName}</span>
+              <span className="text-xs text-muted">Owner</span>
+            </li>
+            {shares.map((s) => (
+              <li key={s.userId} className="flex items-center gap-3">
+                <Avatar name={s.name} seed={s.userId} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm">{s.name}</span>
+                  <span className="block truncate text-xs text-muted">{s.email}</span>
+                </span>
+                {isOwner ? (
+                  <span className="flex items-center gap-1">
+                    <select
+                      value={s.role}
+                      disabled={busy}
+                      aria-label={`Access for ${s.name}`}
+                      onChange={(e) =>
+                        run(
+                          () => api.post(endpoints.shares(docId), { email: s.email, role: e.target.value }),
+                          `${s.name} ${e.target.value === "editor" ? "can now edit" : "can now only view"}`,
+                        )
+                      }
+                      className={selectClass}
+                    >
+                      {ROLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Remove ${s.name}`}
+                      title="Remove access"
+                      onClick={() => run(() => api.del(endpoints.share(docId, s.userId)), `Removed ${s.name}`)}
+                      className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-danger/10 hover:text-danger"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ) : (
+                  <span className="text-xs text-muted">{s.role === "editor" ? "Can edit" : "Can view"}</span>
+                )}
+              </li>
             ))}
-          </datalist>
-          <div className="flex gap-2">
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as ShareRole)}
-              aria-label="Access level"
-              className="flex-1 rounded border border-gray-300 px-2 py-1.5 text-sm"
-            >
-              <option value="editor">Can edit</option>
-              <option value="viewer">Can view</option>
-            </select>
-            <Button type="submit" variant="primary" disabled={busy || !email}>
-              Share
-            </Button>
-          </div>
-          {suggestions.length > 0 && (
-            <p className="text-xs text-gray-500">Demo users: {suggestions.map((u) => u.email).join(", ")}</p>
-          )}
-        </form>
-      ) : (
-        <p className="border-t border-gray-100 pt-3 text-xs text-gray-500">Only the owner can change sharing.</p>
-      )}
+          </ul>
+          {shares.length === 0 && <p className="text-sm text-muted">Not shared with anyone yet.</p>}
+        </section>
+      </div>
 
-      <Alert message={error} onClose={() => setError(null)} />
+      <div className="border-t border-line px-5 py-4">
+        <Button className="w-full" onClick={copyLink}>Copy link</Button>
+      </div>
     </aside>
   );
 }

@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SEED_USERS } from "@/lib/users";
-import { APP_NAME } from "@/config";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
-import { Alert } from "@/components/ui";
+import { Alert, Avatar } from "@/components/ui";
+import { Logo } from "@/components/layout";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,31 +26,34 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-gray-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">{APP_NAME}</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Demo sign-in. Pick a seeded account. Open a second browser or a private window as another user to test sharing.
-        </p>
-        <div className="mt-5 space-y-2">
-          {SEED_USERS.map((u) => (
-            <button
-              key={u.id}
-              type="button"
-              onClick={() => signIn(u.id)}
-              disabled={pending !== null}
-              className="flex w-full items-center justify-between rounded-lg border border-gray-200 px-4 py-3 text-left hover:border-blue-400 hover:bg-blue-50 disabled:opacity-60"
-            >
-              <span>
-                <span className="block font-medium">{u.name}</span>
-                <span className="block text-xs text-gray-500">{u.email}</span>
-              </span>
-              <span className="text-sm text-blue-600">{pending === u.id ? "Signing in..." : "Continue"}</span>
-            </button>
-          ))}
-        </div>
-        <div className="mt-4">
-          <Alert message={error} />
+    <main className="grid min-h-screen place-items-center px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="mb-6 flex justify-center"><Logo /></div>
+        <div className="rounded-xl bg-sheet p-7 shadow-[var(--shadow-sheet)]">
+          <h1 className="text-xl font-semibold tracking-tight">Choose an account</h1>
+          <p className="mt-1.5 text-sm text-ink-soft">
+            This demo uses three sample accounts, no password needed. To test sharing, open a private window and sign in as a second person.
+          </p>
+          <ul className="mt-6 space-y-2">
+            {SEED_USERS.map((u) => (
+              <li key={u.id}>
+                <button
+                  type="button"
+                  onClick={() => signIn(u.id)}
+                  disabled={pending !== null}
+                  className="flex w-full items-center gap-3 rounded-lg border border-line px-3.5 py-3 text-left transition hover:border-accent hover:bg-accent-soft/40 disabled:opacity-60"
+                >
+                  <Avatar name={u.name} seed={u.id} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{u.name}</span>
+                    <span className="block text-xs text-muted">{u.email}</span>
+                  </span>
+                  <span className="text-sm font-medium text-accent">{pending === u.id ? "Signing in..." : "Sign in"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4"><Alert message={error} /></div>
         </div>
       </div>
     </main>

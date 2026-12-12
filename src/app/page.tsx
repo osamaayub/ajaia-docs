@@ -9,8 +9,8 @@ export default async function HomePage() {
   return (
     <>
       <AppHeader user={user} />
-      <main className="mx-auto max-w-4xl px-4 py-8">
-        <Dashboard />
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+        <Dashboard userName={user.name} />
       </main>
     </>
   );

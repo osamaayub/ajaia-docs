@@ -19,7 +19,7 @@ export function ToolButton({ label, active, disabled, onClick, children }: Props
       onMouseDown={(e) => e.preventDefault()} // keep the editor selection
       onClick={onClick}
       className={`h-8 min-w-8 rounded px-2 text-sm transition-colors disabled:opacity-40 ${
-        active ? "bg-blue-100 text-blue-800" : "text-gray-700 hover:bg-gray-100"
+        active ? "bg-highlight text-ink" : "text-ink-soft hover:bg-black/5"
       }`}
     >
       {children}

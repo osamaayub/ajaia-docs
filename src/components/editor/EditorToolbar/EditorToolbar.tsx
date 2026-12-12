@@ -21,7 +21,7 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
     <div role="toolbar" aria-label="Formatting" className="flex flex-wrap items-center gap-0.5">
       {TOOLBAR_GROUPS.map((group, i) => (
         <Fragment key={i}>
-          {i > 0 && <span className="mx-1 h-5 w-px bg-gray-200" />}
+          {i > 0 && <span className="mx-1 h-5 w-px bg-ink/15" />}
           {group.map((item) => (
             <ToolButton
               key={item.id}

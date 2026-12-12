@@ -50,6 +50,14 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
   - Every module and component is a folder with an `index.ts` barrel, for short imports.
   - Server modules import `server-only`, so they can never be bundled into the browser by mistake.
 
+## UI and UX
+
+- The layout follows familiar document-editor patterns: a home screen with "Start a new document" and recent documents, then a page-style editor on a grey desk with the formatting bar above it and Share at the top right.
+- Visual identity: slate ink, teal for actions, and a highlighter yellow for active formatting and text selection. Document text uses a serif font so it reads like a page, and the interface uses the system sans font.
+- Feedback for every action: save status (Saved, Saving, Not saved with Retry), toasts for share, import, export and delete, and a confirmation dialog before deleting.
+- Clear access: role badges on every card and in the editor, owner avatars on shared documents, a view-only notice, and avatars of everyone with access.
+- Accessibility: keyboard shortcuts, visible focus, labelled buttons, aria-live status, Escape closes dialogs, and reduced motion is respected.
+
 ## What I deprioritized
 
 - Real-time collaboration, presence and cursors

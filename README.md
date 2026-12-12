@@ -12,6 +12,7 @@ A lightweight collaborative document editor, built for the Ajaia AI-Native Full 
 - **File upload:** import a `.txt`, `.md` or `.docx` file (max 2 MB) as a new document, or insert a file into the open document
 - **Sharing:** the owner shares by email with "Can edit" or "Can view" access, changes access, or removes it
 - **Owned vs shared:** the home page lists "My documents" and "Shared with me" separately, with role badges
+- **Familiar layout:** a document home screen with "Start a new document", search and filter tabs, page-style editor with a formatting bar, a share drawer, avatars, toasts, a word count, and a delete confirmation dialog
 - **Export:** download any document as Markdown (.md) or a web page (.html)
 - **Persistence:** documents and shares are stored in Postgres and survive refreshes and redeploys
 
@@ -87,12 +88,13 @@ src/
   types/                        Shared TypeScript types
   components/
     ui/                         Reusable building blocks
-      Button/  RoleBadge/  Alert/  FileUploadButton/
+      Button/  Avatar/  RoleBadge/  Alert/  Toast/  ConfirmDialog/
+      EmptyState/  Skeleton/  FileUploadButton/
     editor/                     Document editing screen
       DocEditor/  EditorToolbar/ (config-driven)  TitleInput/
-      SaveIndicator/  SharePanel/  ExportMenu/
-    dashboard/                  Dashboard/  DocumentList/
-    layout/                     AppHeader/
+      SaveIndicator/  SharePanel/  ExportMenu/  WordCount/
+    dashboard/                  Dashboard/  StartStrip/  DashboardToolbar/  DocumentGrid/  DocumentCard/
+    layout/                     AppHeader/  Logo/  UserMenu/
   hooks/
     useAutosave/                Debounced, ordered autosave with retry
   lib/                          Shared by client and server (no secrets, no database)

@@ -11,6 +11,7 @@ export interface DocSummary {
   ownerName: string;
   role: Role;
   shareCount: number;
+  preview: string;
 }
 
 export interface DocLists {

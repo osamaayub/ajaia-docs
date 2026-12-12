@@ -9,15 +9,17 @@ interface Props {
   busy?: boolean;
   disabled?: boolean;
   onFile: (file: File) => void;
+  size?: "sm" | "md";
+  variant?: "secondary" | "ghost";
 }
 
 /** A button that opens a file picker limited to the supported import types. */
-export function FileUploadButton({ label, busy, disabled, onFile }: Props) {
+export function FileUploadButton({ label, busy, disabled, onFile, size = "md", variant = "secondary" }: Props) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <Button onClick={() => input.current?.click()} disabled={disabled || busy}>
-        {busy ? "Uploading..." : label}
+      <Button size={size} variant={variant} onClick={() => input.current?.click()} disabled={disabled || busy}>
+        {busy ? "Importing..." : label}
       </Button>
       <input
         ref={input}

@@ -1,20 +1,28 @@
 import type { SaveStatus } from "@/hooks";
 
 const TEXT: Record<SaveStatus, string> = {
-  saved: "All changes saved",
-  dirty: "Unsaved changes",
+  saved: "Saved",
+  dirty: "Editing...",
   saving: "Saving...",
-  error: "Save failed",
+  error: "Not saved",
+};
+
+const DOT: Record<SaveStatus, string> = {
+  saved: "bg-accent",
+  dirty: "bg-highlight",
+  saving: "bg-highlight animate-pulse",
+  error: "bg-danger",
 };
 
 export function SaveIndicator({ status, error, onRetry }: { status: SaveStatus; error: string | null; onRetry: () => void }) {
   return (
-    <span className={`text-xs ${status === "error" ? "text-red-600" : "text-gray-500"}`} aria-live="polite">
+    <span className={`flex items-center gap-1.5 text-xs ${status === "error" ? "text-danger" : "text-muted"}`} aria-live="polite">
+      <span className={`h-1.5 w-1.5 rounded-full ${DOT[status]}`} aria-hidden="true" />
       {TEXT[status]}
       {status === "error" && (
         <>
-          {error ? `: ${error} ` : " "}
-          <button type="button" onClick={onRetry} className="underline">
+          {error && <span className="hidden sm:inline">: {error}</span>}
+          <button type="button" onClick={onRetry} className="font-medium underline">
             Retry
           </button>
         </>

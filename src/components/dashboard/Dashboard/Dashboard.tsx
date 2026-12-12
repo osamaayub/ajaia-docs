@@ -1,19 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { DocLists, DocSummary } from "@/types";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { DEFAULT_DOC_TITLE, SUPPORTED_IMPORT_LABEL } from "@/config";
-import { Alert, Button, FileUploadButton } from "@/components/ui";
-import { DocumentList } from "../DocumentList";
+import { Alert, Button, ConfirmDialog, EmptyState, useToast } from "@/components/ui";
+import { StartStrip } from "../StartStrip";
+import { DashboardToolbar, type DocFilter } from "../DashboardToolbar";
+import { DocumentGrid, DocumentGridSkeleton } from "../DocumentGrid";
 
-export function Dashboard() {
+const matches = (d: DocSummary, q: string) =>
+  !q || d.title.toLowerCase().includes(q) || d.preview.toLowerCase().includes(q);
+
+export function Dashboard({ userName }: { userName: string }) {
   const router = useRouter();
+  const toast = useToast();
   const [lists, setLists] = useState<DocLists | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [filter, setFilter] = useState<DocFilter>("all");
+  const [query, setQuery] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<DocSummary | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -26,6 +36,11 @@ export function Dashboard() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const q = query.trim().toLowerCase();
+  const owned = useMemo(() => lists?.owned.filter((d) => matches(d, q)) ?? [], [lists, q]);
+  const shared = useMemo(() => lists?.shared.filter((d) => matches(d, q)) ?? [], [lists, q]);
+  const counts = { all: owned.length + shared.length, owned: owned.length, shared: shared.length };
 
   async function createDoc() {
     setCreating(true);
@@ -44,6 +59,7 @@ export function Dashboard() {
     setError(null);
     try {
       const { id } = await api.upload<{ id: string }>(endpoints.importAsNew, file);
+      toast(`Imported ${file.name}`);
       router.push(`/docs/${id}`);
     } catch (e) {
       setError(errorMessage(e));
@@ -51,48 +67,85 @@ export function Dashboard() {
     }
   }
 
-  async function deleteDoc(doc: DocSummary) {
-    if (!window.confirm(`Delete "${doc.title}"? This cannot be undone.`)) return;
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      await api.del(endpoints.document(doc.id));
+      await api.del(endpoints.document(pendingDelete.id));
+      toast(`Deleted "${pendingDelete.title}"`);
+      setPendingDelete(null);
       await load();
     } catch (e) {
-      setError(errorMessage(e));
+      toast(errorMessage(e), "error");
+    } finally {
+      setDeleting(false);
     }
   }
 
+  const noResults = (
+    <EmptyState title="No matches" body={`Nothing matches "${query}". Try another word.`} />
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Documents</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <FileUploadButton label="Import file" busy={uploading} onFile={importFile} />
-          <Button variant="primary" onClick={createDoc} disabled={creating}>
-            {creating ? "Creating..." : "+ New document"}
-          </Button>
-        </div>
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Welcome back, {userName.split(" ")[0]}</h1>
+        <p className="mt-1 text-sm text-muted">Write, format and share documents. Import supports {SUPPORTED_IMPORT_LABEL}.</p>
       </div>
-      <p className="-mt-4 text-xs text-gray-500">Import supports {SUPPORTED_IMPORT_LABEL}.</p>
+
+      <StartStrip creating={creating} importing={uploading} onCreate={createDoc} onImport={importFile} />
 
       <Alert message={error} onClose={() => setError(null)} />
 
       {!lists ? (
-        !error && <p className="text-sm text-gray-500">Loading documents...</p>
+        !error && <DocumentGridSkeleton />
       ) : (
         <>
-          <DocumentList
-            title="My documents"
-            docs={lists.owned}
-            emptyText="No documents yet. Create one or import a file."
-            onDelete={deleteDoc}
-          />
-          <DocumentList
-            title="Shared with me"
-            docs={lists.shared}
-            emptyText="Nothing has been shared with you yet."
-          />
+          <DashboardToolbar filter={filter} onFilter={setFilter} query={query} onQuery={setQuery} counts={counts} />
+          {filter !== "shared" && (
+            <DocumentGrid
+              heading="Owned by me"
+              description="Documents you created. Only you can share or delete them."
+              docs={owned}
+              onDelete={setPendingDelete}
+              empty={
+                q ? noResults : (
+                  <EmptyState
+                    title="Start your first document"
+                    body="Create a blank page, or import a .txt, .md or .docx file."
+                    action={<Button variant="primary" onClick={createDoc} disabled={creating}>New document</Button>}
+                  />
+                )
+              }
+            />
+          )}
+          {filter !== "owned" && (
+            <DocumentGrid
+              heading="Shared with me"
+              description="Documents other people gave you access to."
+              docs={shared}
+              empty={
+                q ? noResults : (
+                  <EmptyState
+                    title="Nothing shared yet"
+                    body="When someone shares a document with you, it appears here."
+                  />
+                )
+              }
+            />
+          )}
         </>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete this document?"
+        description={`"${pendingDelete?.title}" will be deleted for everyone it is shared with. This cannot be undone.`}
+        confirmLabel="Delete document"
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

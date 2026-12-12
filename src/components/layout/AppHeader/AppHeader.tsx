@@ -1,23 +1,18 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { User } from "@/types";
-import { APP_NAME } from "@/config";
+import { Logo } from "../Logo";
+import { UserMenu } from "../UserMenu";
 
-export function AppHeader({ user }: { user: User }) {
+export function AppHeader({ user, children }: { user: User; children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-gray-200 bg-white">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2 font-semibold text-gray-900">
-          <span className="grid h-7 w-7 place-items-center rounded bg-blue-600 text-sm text-white">A</span>
-          {APP_NAME}
+    <header className="sticky top-0 z-30 border-b border-line bg-sheet/90 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+        <Link href="/" aria-label="All documents" className="rounded">
+          <Logo />
         </Link>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="text-gray-600">
-            Signed in as <strong className="text-gray-900">{user.name}</strong>
-          </span>
-          <Link href="/login" className="rounded-md border border-gray-300 px-3 py-1.5 hover:bg-gray-50">
-            Switch user
-          </Link>
-        </div>
+        <div className="min-w-0 flex-1">{children}</div>
+        <UserMenu user={user} />
       </div>
     </header>
   );
