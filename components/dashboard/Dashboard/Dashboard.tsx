@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { DocLists, DocSummary, User } from "@/types";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
-import { DEFAULT_DOC_TITLE, PREFS_CHANGED_EVENT, SUPPORTED_IMPORT_LABEL, type DocTemplate } from "@/config";
+import { ACCEPTED_FILE_INPUT, DEFAULT_DOC_TITLE, PREFS_CHANGED_EVENT, SUPPORTED_IMPORT_LABEL, type DocTemplate } from "@/config";
 import { readPrefs, writePrefs } from "@/lib/prefs";
 import { AppHeader } from "@/components/layout";
-import { Alert, Button, ConfirmDialog, EmptyState, useToast } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, EmptyState, ShortcutsDialog, useToast } from "@/components/ui";
+import { DashboardMenu, buildDashboardMenus } from "../DashboardMenu";
 import { DashboardToolbar, type DocFilter, type DocSort, type DocView } from "../DashboardToolbar";
 import { DocumentGrid, DocumentGridSkeleton } from "../DocumentGrid";
 import { RenameDialog } from "../RenameDialog";
@@ -39,6 +40,8 @@ export function Dashboard({ user, initialFilter = "all" }: { user: User; initial
   const [renameBusy, setRenameBusy] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const importInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -157,6 +160,23 @@ export function Dashboard({ user, initialFilter = "all" }: { user: User; initial
     },
   };
 
+  const menus = useMemo(
+    () =>
+      buildDashboardMenus({
+        view,
+        sort,
+        actions: {
+          newDocument: () => createDoc(),
+          importFile: () => importInput.current?.click(),
+          setView,
+          setSort,
+          shortcuts: () => setShowShortcuts(true),
+        },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- createDoc/setView/setSort are stable enough for menu rebuilds
+    [view, sort],
+  );
+
   const empty = query.trim() ? (
     <EmptyState title="No matches" body={`Nothing matches "${query}". Try another word.`} />
   ) : filter === "shared" ? (
@@ -186,6 +206,18 @@ export function Dashboard({ user, initialFilter = "all" }: { user: User; initial
       <AppHeader user={user}>
         <SearchBar value={query} onChange={setQuery} />
       </AppHeader>
+      <DashboardMenu menus={menus} />
+      <input
+        ref={importInput}
+        type="file"
+        accept={ACCEPTED_FILE_INPUT}
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) importFile(file);
+        }}
+      />
 
       <h1 className="sr-only">Documents</h1>
       <StartStrip busy={creating} importing={uploading} onCreate={createDoc} onImport={importFile} />
@@ -234,6 +266,7 @@ export function Dashboard({ user, initialFilter = "all" }: { user: User; initial
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
       />
+      <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
     </div>
   );
 }

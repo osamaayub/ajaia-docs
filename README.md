@@ -134,9 +134,10 @@ npm run dev
 | Name | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | Postgres connection string. For Neon, use the string with `sslmode=require`. |
-| `AUTH_SECRET` | Recommended | Signs sign-in sessions. Generate with `openssl rand -base64 32`. If missing, a key is derived from `DATABASE_URL` so the app still works. |
+| `AUTH_SECRET` | Yes (production) | Signs sign-in sessions. Generate with `openssl rand -base64 32`. If missing, a key is derived from `DATABASE_URL` so the app still works. |
 | `AUTH_GOOGLE_ID` | Optional | Google OAuth client ID. Turns on "Sign in with Google". |
 | `AUTH_GOOGLE_SECRET` | Optional | Google OAuth client secret. |
+| `NEXT_PUBLIC_SITE_URL` | Optional | Absolute site URL used for SEO metadata (Open Graph, sitemap, robots.txt). Defaults to `http://localhost:3000`. |
 
 See [`.env.example`](.env.example). Never commit `.env.local`.
 

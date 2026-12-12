@@ -6,6 +6,7 @@ export interface MenuItem {
   label: string;
   shortcut?: string;
   disabled?: boolean;
+  checked?: boolean;
   onSelect: () => void;
 }
 export type MenuEntry = MenuItem | "separator";

@@ -54,7 +54,10 @@ export function MenuBar({ menus }: { menus: Menu[] }) {
                     }}
                     className="flex w-full items-center justify-between gap-6 px-4 py-1.5 text-left text-sm text-ink hover:bg-black/5 disabled:text-muted/50 disabled:hover:bg-transparent"
                   >
-                    {item.label}
+                    <span className="flex items-center gap-2">
+                      <span className={`w-3 text-accent ${item.checked ? "" : "invisible"}`} aria-hidden="true">✓</span>
+                      {item.label}
+                    </span>
                     {item.shortcut && <span className="text-xs text-muted">{item.shortcut}</span>}
                   </button>
                 ),

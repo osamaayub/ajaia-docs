@@ -14,6 +14,9 @@ function authSecret(): string | undefined {
   // Fallback so a deployment without AUTH_SECRET still works: derive a key from the database URL,
   // which is itself a secret. Setting AUTH_SECRET is recommended (see README).
   if (process.env.DATABASE_URL) {
+    if (process.env.NODE_ENV === "production") {
+      console.warn("AUTH_SECRET is not set; deriving the session signing key from DATABASE_URL. Set AUTH_SECRET for stronger key isolation.");
+    }
     return createHash("sha256").update(`ajaia-docs-auth:${process.env.DATABASE_URL}`).digest("hex");
   }
   return undefined;

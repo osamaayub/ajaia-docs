@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { REPO_URL } from "@/config";
+import { DEFAULT_DOC_TITLE, REPO_URL } from "@/config";
+import { api, endpoints, errorMessage } from "@/lib/api-client";
+import { useToast } from "@/components/ui";
 import { Logo } from "../Logo";
 
 /** Filled, coloured tile icons, in the style of a product suite menu. */
@@ -39,7 +41,22 @@ interface Props {
 export function NavDrawer({ open, onClose, onHelp, onSettings }: Props) {
   const pathname = usePathname();
   const params = useSearchParams();
+  const router = useRouter();
+  const toast = useToast();
+  const [creating, setCreating] = useState(false);
   const current = pathname === "/" ? (params.get("filter") ?? null) : "__none";
+
+  async function newDocument() {
+    setCreating(true);
+    try {
+      const { id } = await api.post<{ id: string }>(endpoints.documents, { title: DEFAULT_DOC_TITLE });
+      onClose();
+      router.push(`/docs/${id}`);
+    } catch (e) {
+      toast(errorMessage(e), "error");
+      setCreating(false);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -62,6 +79,17 @@ export function NavDrawer({ open, onClose, onHelp, onSettings }: Props) {
         </div>
         <hr className="border-line" />
         <ul className="py-2 pr-2">
+          <li>
+            <button
+              type="button"
+              onClick={newDocument}
+              disabled={creating}
+              className={`${item} text-ink hover:bg-black/5 disabled:opacity-60`}
+            >
+              <Tile color="#0b57d0"><path d="M12 5v14M5 12h14" /></Tile>
+              {creating ? "Creating..." : "New document"}
+            </button>
+          </li>
           {NAV.map((n) => {
             const active = current === n.filter;
             return (

@@ -1,4 +1,5 @@
 export * from "./Dashboard";
+export * from "./DashboardMenu";
 export * from "./DashboardToolbar";
 export * from "./DocumentCard";
 export * from "./DocumentGrid";

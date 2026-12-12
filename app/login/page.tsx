@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/session";
 import { googleEnabled } from "@/server/auth";
 import { LoginForm } from "@/components/auth";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  robots: { index: false, follow: false },
+};
 
 const ERRORS: Record<string, string> = {
   AccessDenied: "That Google account could not be used. Use an account with a verified email.",
