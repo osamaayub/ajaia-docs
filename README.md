@@ -25,7 +25,10 @@ A lightweight collaborative document editor, built for the Ajaia AI-Native Full 
 Sign in two ways (Auth.js):
 
 - **Sign in with Google**, shown when a Google OAuth client is configured (see "Google sign-in" below). Your account is created on first sign-in.
-- **Demo accounts** for reviewers, no password needed:
+- **Demo accounts** for reviewers, no password needed.
+- **Sign out** from the account menu (your avatar, top right), which also has **Switch account**.
+
+Demo accounts:
 
 | Name | Email |
 | --- | --- |
@@ -33,7 +36,7 @@ Sign in two ways (Auth.js):
 | Bob Smith | bob@ajaia.test |
 | Carol Lee | carol@ajaia.test |
 
-**To review sharing:** sign in as Alice, create a document and click **Share** (top right) to share it with `bob@ajaia.test`. Then open the account menu (avatar, top right), click "Sign out or switch account", sign in as Bob, and choose "Shared with me" in the owner filter. Shared documents show a people icon, the owner's name and your access on their card. Using a second browser or a private window lets you stay signed in as both users at once.
+**To review sharing:** sign in as Alice, create a document and click **Share** (top right) to share it with `bob@ajaia.test`. Then open the account menu (avatar, top right), click "Switch account", sign in as Bob, and choose "Shared with me" in the owner filter. Shared documents show a people icon, the owner's name and your access on their card. Using a second browser or a private window lets you stay signed in as both users at once.
 
 Sample files to test import are in `samples/`. A short demo of the full flow is in `screenshots/demo.gif`.
 
@@ -81,9 +84,9 @@ npm run build
 | `tests/unit/link.test.ts` | Link input: adds https, rejects javascript: and data: links |
 | `tests/integration/sharing.test.ts` | Full sharing flow on a real database: viewer, editor, revoke |
 | `tests/integration/api.test.ts` | Real API route handlers: 401 without a session, create, rename, save and reload with formatting, validation errors, sanitizing, owned vs shared lists, 403 for viewers, import, health |
-| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload (persistence), share as viewer, open as Bob read-only, import a .md file, reject an unsupported file, list view, start from a template, outline, menu bar, Ctrl+K link, shortcuts dialog, delete from the File menu |
+| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload (persistence), share as viewer, open as Bob read-only, import a .md file, reject an unsupported file, list view, start from a template, outline, menu bar,Ctrl+K link, shortcuts dialog, delete from the File menu, sign out (session cleared, pages and API require sign-in again) |
 
-44 unit and integration tests and 4 browser tests, all passing. Integration and browser tests need `DATABASE_URL`; they are skipped otherwise.
+44 unit and integration tests and 5 browser tests, all passing. Integration and browser tests need `DATABASE_URL`; they are skipped otherwise.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check, all tests against a Postgres service, the production build, and the browser tests on every push.
 

@@ -18,12 +18,12 @@ const initials = (name: string) =>
 interface AvatarProps {
   name: string;
   seed?: string;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
   className?: string;
 }
 
 export function Avatar({ name, seed, size = "md", className = "" }: AvatarProps) {
-  const dims = size === "sm" ? "h-6 w-6 text-[10px]" : "h-8 w-8 text-xs";
+  const dims = { sm: "h-6 w-6 text-[10px]", md: "h-8 w-8 text-xs", lg: "h-16 w-16 text-xl" }[size];
   return (
     <span
       title={name}

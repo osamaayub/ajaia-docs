@@ -104,3 +104,14 @@ test("menu bar, shortcuts help and list view work", async ({ page }) => {
   await page.getByRole("button", { name: "Delete document" }).click();
   await expect(page).toHaveURL("/");
 });
+
+test("signs out from the account menu", async ({ page }) => {
+  await signInAs(page, "Alice Khan");
+  await page.getByRole("button", { name: /Account: Alice Khan/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  // The session is gone: protected pages and the API now require sign-in again.
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login/);
+  expect((await page.request.get("/api/documents")).status()).toBe(401);
+});
