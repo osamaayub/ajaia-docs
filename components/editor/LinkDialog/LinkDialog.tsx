@@ -53,14 +53,14 @@ export function LinkDialog({ open, initialUrl, onApply, onRemove, onClose }: Pro
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onMouseDown={onClose}>
+    <div className="modal" onMouseDown={onClose}>
       <form
         role="dialog"
         aria-modal="true"
         aria-label="Insert link"
         onSubmit={submit}
         onMouseDown={(e) => e.stopPropagation()}
-        className="animate-dialog-in w-full max-w-md rounded-2xl bg-sheet p-6 shadow-xl"
+        className="modal-panel max-w-md"
       >
         <h2 className="text-lg">{initialUrl ? "Edit link" : "Insert link"}</h2>
         <label htmlFor="link-url" className="mt-4 block text-sm text-ink-soft">Link</label>
@@ -70,10 +70,10 @@ export function LinkDialog({ open, initialUrl, onApply, onRemove, onClose }: Pro
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="Paste or type a link, e.g. example.com"
-          className="mt-1 h-11 w-full rounded-md border border-ink-soft/40 px-3 text-sm focus:border-2 focus:border-accent focus:outline-none"
+          className="field mt-1"
         />
         {error && <p className="mt-1.5 text-xs text-danger">{error}</p>}
-        <div className="mt-5 flex items-center justify-between">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
           {initialUrl ? <Button variant="danger" onClick={onRemove}>Remove link</Button> : <span />}
           <div className="flex gap-2">
             <Button onClick={onClose}>Cancel</Button>

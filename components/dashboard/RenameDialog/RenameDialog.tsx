@@ -33,14 +33,14 @@ export function RenameDialog({ open, initialTitle, busy, error, onSubmit, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onMouseDown={onClose}>
+    <div className="modal" onMouseDown={onClose}>
       <form
         role="dialog"
         aria-modal="true"
         aria-label="Rename document"
         onSubmit={submit}
         onMouseDown={(e) => e.stopPropagation()}
-        className="animate-dialog-in w-full max-w-sm rounded-2xl bg-sheet p-6 shadow-xl"
+        className="modal-panel max-w-sm"
       >
         <h2 className="text-lg">Rename</h2>
         <label htmlFor="rename-title" className="mt-4 block text-sm text-ink-soft">Please enter a new name for the item:</label>
@@ -50,7 +50,7 @@ export function RenameDialog({ open, initialTitle, busy, error, onSubmit, onClos
           value={title}
           maxLength={MAX_TITLE_LENGTH}
           onChange={(e) => setTitle(e.target.value)}
-          className="mt-1 h-11 w-full rounded-md border border-ink-soft/40 px-3 text-sm focus:border-2 focus:border-accent focus:outline-none"
+          className="field mt-1"
         />
         {error && <p className="mt-1.5 text-xs text-danger">{error}</p>}
         <div className="mt-5 flex justify-end gap-2">

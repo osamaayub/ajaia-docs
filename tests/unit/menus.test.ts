@@ -17,7 +17,7 @@ describe("document menus", () => {
   it("offers File > New with a blank document and templates, like a word processor", () => {
     const list = items({ canEdit: true, isOwner: true });
     expect(byId(list, "new")?.submenu).toBeDefined();
-    for (const id of ["new-document", "new-meeting-notes", "open", "copy", "details"]) expect(byId(list, id)).toBeDefined();
+    for (const id of ["new-document", "new-meeting-notes", "template-gallery", "open", "copy", "details"]) expect(byId(list, id)).toBeDefined();
   });
 
   it("lets a viewer start a new document or take a copy", () => {

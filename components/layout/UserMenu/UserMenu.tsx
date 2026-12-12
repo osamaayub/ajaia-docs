@@ -35,7 +35,7 @@ export function UserMenu({ user }: { user: User }) {
         <Avatar name={user.name} seed={user.id} />
       </button>
       {open && (
-        <div role="menu" aria-label="Account" className="animate-dialog-in absolute right-0 z-40 mt-2 w-72 rounded-3xl bg-[#e9eef6] p-2 shadow-lg">
+        <div role="menu" aria-label="Account" className="animate-dialog-in absolute right-0 z-40 mt-2 w-[min(18rem,calc(100vw-1rem))] rounded-3xl bg-[#e9eef6] p-2 shadow-lg">
           <div className="flex flex-col items-center rounded-2xl bg-sheet px-4 py-5 text-center">
             <Avatar name={user.name} seed={user.id} size="lg" />
             <p className="mt-3 text-base text-ink">Hi, {user.name.split(" ")[0]}!</p>

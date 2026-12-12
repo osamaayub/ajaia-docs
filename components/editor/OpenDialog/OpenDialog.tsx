@@ -35,17 +35,17 @@ export function OpenDialog({ open, currentId, onUpload, onClose }: Props) {
     : [];
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 print:hidden" onMouseDown={onClose}>
+    <div className="modal print:hidden" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="open-title"
         onMouseDown={(e) => e.stopPropagation()}
-        className="animate-dialog-in flex max-h-[80vh] w-full max-w-lg flex-col rounded-2xl bg-sheet p-6 shadow-xl"
+        className="modal-panel flex max-w-lg flex-col"
       >
         <div className="flex items-center justify-between">
           <h2 id="open-title" className="text-lg">Open a document</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full hover:bg-black/5">
+          <button type="button" onClick={onClose} aria-label="Close" className="icon-btn h-8 w-8">
             <Icon name="x" size={18} />
           </button>
         </div>
@@ -56,7 +56,7 @@ export function OpenDialog({ open, currentId, onUpload, onClose }: Props) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search your documents"
           aria-label="Search your documents"
-          className="mt-3 rounded-lg border border-line px-3 py-2 text-sm"
+          className="field mt-3"
         />
         {error && (
           <div className="mt-3">
@@ -67,7 +67,7 @@ export function OpenDialog({ open, currentId, onUpload, onClose }: Props) {
           {!lists && !error && <Skeleton className="h-9 w-full" />}
           {docs.map((d) => (
             <li key={d.id}>
-              <Link href={`/docs/${d.id}`} className="flex items-center justify-between gap-4 px-2 py-2.5 text-sm hover:bg-black/5">
+              <Link href={`/docs/${d.id}`} className="flex items-center justify-between gap-4 px-2 py-3 text-sm hover:bg-black/5 sm:py-2.5">
                 <span className="truncate">{d.title}</span>
                 <span className="shrink-0 text-xs text-muted">{d.role === "owner" ? "Owned by me" : d.ownerName}</span>
               </Link>

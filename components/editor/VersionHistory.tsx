@@ -63,30 +63,30 @@ export function VersionHistory({ docId, onRestored, onClose }: { docId: string; 
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Version history" className="fixed inset-0 z-50 flex flex-col bg-desk print:hidden">
-      <div className="flex items-center gap-3 border-b border-line bg-sheet px-4 py-2">
-        <button type="button" onClick={onClose} aria-label="Close version history" className="grid h-9 w-9 place-items-center rounded-full hover:bg-black/5">
+      <div className="flex items-center gap-2 border-b border-line bg-sheet px-2 py-2 sm:gap-3 sm:px-4">
+        <button type="button" onClick={onClose} aria-label="Close version history" className="icon-btn h-9 w-9">
           <Icon name="arrowLeft" size={20} />
         </button>
-        <h2 className="min-w-0 flex-1 truncate text-lg">{selected ? when(selected.createdAt) : "Version history"}</h2>
-        <Button variant="primary" className="rounded-full px-5" disabled={!selected || busy} onClick={restore}>
-          Restore this version
+        <h2 className="min-w-0 flex-1 truncate text-base sm:text-lg">{selected ? when(selected.createdAt) : "Version history"}</h2>
+        <Button variant="primary" className="shrink-0 rounded-full px-4 sm:px-5" disabled={!selected || busy} onClick={restore}>
+          Restore<span className="hidden sm:inline">&nbsp;this version</span>
         </Button>
       </div>
       <Alert message={error} onClose={() => setError(null)} />
       <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-2 sm:p-4">
           {selected ? (
-            <article className="mx-auto min-h-[600px] max-w-[816px] bg-sheet px-6 py-10 shadow-[var(--shadow-sheet)] sm:px-[96px]">
+            <article className="mx-auto min-h-[60dvh] max-w-page bg-sheet px-5 py-8 sm:min-h-150 sm:px-24 sm:py-10 shadow-[var(--shadow-sheet)]">
               {/* Sanitized by the server. */}
               <div className="doc-content" data-testid="version-preview" dangerouslySetInnerHTML={{ __html: selected.content }} />
             </article>
           ) : (
-            versions?.length !== 0 && <Skeleton className="mx-auto h-96 max-w-[816px]" />
+            versions?.length !== 0 && <Skeleton className="mx-auto h-96 max-w-page" />
           )}
         </div>
-        <nav aria-label="Versions" className="flex max-h-60 shrink-0 flex-col border-line bg-sheet md:max-h-none md:w-80 md:border-l">
+        <nav aria-label="Versions" className="flex max-h-[40dvh] shrink-0 flex-col border-b border-line bg-sheet md:max-h-none md:border-b-0 md:w-80 md:border-l">
           <form onSubmit={saveName} className="flex gap-2 border-b border-line p-3">
-            <input aria-label="Name the current version" placeholder="Name the current version" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className="h-8 min-w-0 flex-1 rounded-md border border-line px-2 text-sm focus:border-accent focus:outline-none" />
+            <input aria-label="Name the current version" placeholder="Name the current version" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-line px-2 text-base sm:h-8 sm:text-sm focus:border-accent focus:outline-none" />
             <Button size="sm" type="submit" disabled={busy || !name.trim()}>Save</Button>
           </form>
           <ul className="min-h-0 flex-1 overflow-y-auto">

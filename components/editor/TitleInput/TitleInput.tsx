@@ -72,7 +72,7 @@ export function TitleInput({ docId, initialTitle, editable, onSaved, inputRef, r
         }}
         placeholder="Untitled document"
         size={Math.max(8, Math.min(title.length + 1, 48))}
-        className="max-w-full truncate rounded border border-transparent px-1.5 py-0.5 text-[18px] text-ink hover:border-ink-soft/60 focus:border-accent focus:outline-none read-only:hover:border-transparent"
+        className="max-w-full truncate rounded border border-transparent px-1.5 py-0.5 text-lg text-ink hover:border-ink-soft/60 focus:border-accent focus:outline-none read-only:hover:border-transparent"
       />
       {error && <p className="px-1.5 text-xs text-danger">{error}</p>}
     </div>

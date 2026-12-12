@@ -11,7 +11,14 @@ export interface MenuAction {
 }
 
 /** Small popup menu opened by a trigger button (for "more actions" buttons). */
-export function Menu({ label, trigger, actions, align = "right" }: { label: string; trigger: ReactNode; actions: MenuAction[]; align?: "left" | "right" }) {
+export function Menu({ label, trigger, actions, align = "right", below = false }: {
+  label: string;
+  trigger: ReactNode;
+  actions: MenuAction[];
+  align?: "left" | "right";
+  /** Open under the button (near the top of a page) instead of over it. */
+  below?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -40,12 +47,29 @@ export function Menu({ label, trigger, actions, align = "right" }: { label: stri
           e.stopPropagation();
           setOpen((v) => !v);
         }}
-        className="grid h-8 w-8 place-items-center rounded-full text-ink-soft hover:bg-black/10"
+        className="icon-btn h-10 w-10 sm:h-8 sm:w-8"
       >
         {trigger}
       </button>
       {open && (
-        <div role="menu" aria-label={label} className={`animate-dialog-in absolute bottom-full z-40 mb-1 min-w-48 rounded-md border border-line bg-sheet py-1.5 shadow-lg ${align === "right" ? "right-0" : "left-0"}`}>
+        // Phones: a backdrop and a sheet from the bottom of the screen, which never runs off the edge.
+        <div
+          aria-hidden="true"
+          className="scrim z-40 sm:hidden"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(false);
+          }}
+        />
+      )}
+      {open && (
+        <div
+          role="menu"
+          aria-label={label}
+          className={`z-50 max-sm:bottom-sheet max-sm:pt-2 sm:popover sm:absolute sm:z-40 sm:min-w-48 ${below ? "sm:top-full sm:mt-1" : "sm:bottom-full sm:mb-1"} ${align === "right" ? "sm:right-0" : "sm:left-0"}`}
+        >
+          <p className="truncate border-b border-line px-5 pb-2 text-xs text-muted sm:hidden">{label}</p>
           {actions.map((a) => (
             <button
               key={a.id}
@@ -57,7 +81,7 @@ export function Menu({ label, trigger, actions, align = "right" }: { label: stri
                 setOpen(false);
                 a.onSelect();
               }}
-              className={`flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-black/5 ${a.danger ? "text-danger" : "text-ink"}`}
+              className={`menu-item gap-3 ${a.danger ? "text-danger" : "text-ink"}`}
             >
               {a.icon}
               {a.label}

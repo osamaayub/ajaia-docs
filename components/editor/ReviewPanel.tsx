@@ -29,11 +29,12 @@ interface Props {
   /** Start a comment on the selected text. */
   onStart: () => void;
   onClose: () => void;
-  /** Where the panel starts, below the header (and the toolbar, for editors). */
+  /** Where the panel starts on wider screens, below the header (and the toolbar, for editors). On phones it is a bottom sheet. */
   topClass: string;
 }
 
-const fieldClass = "w-full resize-none rounded-lg border border-line bg-sheet px-3 py-2 text-sm focus:border-accent focus:outline-none";
+// 16px text on phones, so iOS does not zoom in when the field is focused.
+const fieldClass = "w-full resize-none rounded-lg border border-line bg-sheet px-3 py-2 text-base focus:border-accent focus:outline-none sm:text-sm";
 
 function Composer({ label, submit, autoFocus, onSubmit, onCancel }: { label: string; submit: string; autoFocus?: boolean; onSubmit: (body: string) => Promise<boolean>; onCancel?: () => void }) {
   const [body, setBody] = useState("");
@@ -62,7 +63,7 @@ function Message({ comment, canDelete, onDelete }: { comment: CommentInfo; canDe
       <Avatar name={comment.authorName} seed={comment.authorId} size="sm" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate text-[13px] font-medium">{comment.authorName}</span>
+          <span className="truncate text-13 font-medium">{comment.authorName}</span>
           <span className="shrink-0 text-xs text-muted">{formatUpdated(comment.createdAt)}</span>
           {canDelete && (
             <button type="button" onClick={onDelete} aria-label="Delete comment" title="Delete comment" className="ml-auto grid h-6 w-6 shrink-0 place-items-center rounded text-muted hover:bg-danger/10 hover:text-danger">
@@ -84,10 +85,14 @@ export function ReviewPanel(p: Props) {
   const canDelete = (c: CommentInfo) => p.canComment && (c.authorId === p.user.id || p.isOwner);
 
   return (
-    <aside aria-label="Comments and suggestions" className={`fixed bottom-0 right-0 ${p.topClass} z-30 flex w-[min(340px,92vw)] flex-col border-l border-line bg-desk shadow-lg print:hidden`}>
+    <aside
+      aria-label="Comments and suggestions"
+      className={`fixed z-30 flex flex-col max-sm:bottom-sheet max-sm:h-[75dvh] max-sm:border-t max-sm:border-line sm:bottom-0 sm:right-0 sm:w-85 sm:border-l sm:border-line sm:bg-desk sm:shadow-lg ${p.topClass} print:hidden`}
+    >
+      <span aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-ink/20 sm:hidden" />
       <div className="flex items-center justify-between px-4 py-2">
         <h2 className="text-base">Comments and suggestions</h2>
-        <button type="button" onClick={p.onClose} aria-label="Close comments" className="grid h-8 w-8 place-items-center rounded-full hover:bg-black/5">
+        <button type="button" onClick={p.onClose} aria-label="Close comments" className="icon-btn h-10 w-10 sm:h-8 sm:w-8">
           <Icon name="x" size={18} />
         </button>
       </div>
@@ -115,7 +120,7 @@ export function ReviewPanel(p: Props) {
             )}
             {p.suggestions.map((s) => (
               <div key={s.id} data-testid="suggestion" className="space-y-2 rounded-xl border border-line bg-sheet p-3">
-                <p className="text-[13px] font-medium">{s.authorName} suggested</p>
+                <p className="text-13 font-medium">{s.authorName} suggested</p>
                 <p className="break-words text-sm">
                   {s.deleted && <del className="suggestion-delete">{s.deleted}</del>} {s.inserted && <ins className="suggestion-insert">{s.inserted}</ins>}
                 </p>

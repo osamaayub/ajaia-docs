@@ -36,10 +36,10 @@ export function LoginForm({ googleEnabled, demoEnabled, domains, callbackUrl, er
 
   return (
     <main className="grid min-h-screen place-items-center bg-desk px-4 py-10">
-      <div className="w-full max-w-[448px] rounded-3xl bg-sheet px-8 py-10 shadow-[var(--shadow-sheet)] sm:px-10">
+      <div className="w-full max-w-md rounded-3xl bg-sheet px-8 py-10 shadow-[var(--shadow-sheet)] sm:px-10">
         <LogoMark size={40} />
-        <h1 className="mt-5 text-[28px] leading-tight text-ink">Sign in</h1>
-        <p className="mt-2 text-[15px] text-ink-soft">to continue to {APP_NAME}</p>
+        <h1 className="mt-5 text-[1.75rem] leading-tight text-ink">Sign in</h1>
+        <p className="mt-2 text-15 text-ink-soft">to continue to {APP_NAME}</p>
 
         {error && <div className="mt-5"><Alert message={error} /></div>}
 

@@ -18,6 +18,27 @@ export interface Run {
   highlight?: boolean;
   code?: boolean;
   link?: string;
+  /** From the toolbar's text style: a font name, a size in points and a #rrggbb colour. */
+  font?: string;
+  size?: number;
+  color?: string;
+}
+
+/** A CSS colour from the editor (#rgb, #rrggbb or rgb()) as #rrggbb, or undefined. */
+export function hexColor(css: unknown): string | undefined {
+  if (typeof css !== "string") return undefined;
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(css);
+  if (short) return `#${short.slice(1).map((c) => c + c).join("")}`.toLowerCase();
+  if (/^#[0-9a-f]{6}$/i.test(css)) return css.toLowerCase();
+  const rgb = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i.exec(css);
+  return rgb ? `#${rgb.slice(1).map((n) => Math.min(255, +n).toString(16).padStart(2, "0")).join("")}` : undefined;
+}
+
+function textStyle(attrs: Record<string, unknown> | undefined): Pick<Run, "font" | "size" | "color"> {
+  if (!attrs) return {};
+  const font = typeof attrs.fontFamily === "string" ? attrs.fontFamily.replace(/["']/g, "").trim() : "";
+  const size = typeof attrs.fontSize === "string" ? parseFloat(attrs.fontSize) : NaN;
+  return { font: font || undefined, size: size > 0 ? size : undefined, color: hexColor(attrs.color) };
 }
 
 /** The text of a paragraph. Suggested insertions are left out: they are not accepted yet. */
@@ -36,6 +57,7 @@ export function textRuns(node: JSONContent): Run[] {
         highlight: marks.has("highlight"),
         code: marks.has("code"),
         link: marks.get("link")?.attrs?.href,
+        ...textStyle(marks.get("textStyle")?.attrs),
       },
     ];
   });

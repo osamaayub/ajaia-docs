@@ -39,6 +39,12 @@ const PATHS = {
   comment: "M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01",
   table: "M4 5h16v14H4zM4 10h16M4 15h16M10 5v14",
+  minus: "M5 12h14",
+  textColor: "M7 15 12 4l5 11M8.8 11h6.4",
+  indent: "M4 6h16M11 10h9M11 14h9M4 18h16M4 9.5l3 2.5-3 2.5",
+  outdent: "M4 6h16M11 10h9M11 14h9M4 18h16M7 9.5 4 12l3 2.5",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  commentAdd: "M4 5h16v11H10l-5 4v-4H4zM12 8v5M9.5 10.5h5",
 } as const;
 
 export type IconName = keyof typeof PATHS;

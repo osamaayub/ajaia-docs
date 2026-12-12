@@ -3,6 +3,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
 import Highlight from "@tiptap/extension-highlight";
+import { Color, FontFamily, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import Image from "@tiptap/extension-image";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { TableKit } from "@tiptap/extension-table";
@@ -22,13 +23,19 @@ export function createExtensions(canEdit: boolean, collab?: CollabOptions): Exte
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
-      link: { openOnClick: !canEdit, autolink: true, defaultProtocol: "https", protocols: ["http", "https", "mailto"] },
+      // http, https and mailto are built into linkify; registering them again only logs "already initialized" warnings.
+      link: { openOnClick: !canEdit, autolink: true, defaultProtocol: "https" },
       // Co-editing brings its own undo, which only takes back your own changes.
       ...(collab ? { undoRedo: false as const } : {}),
       ...(canEdit ? {} : { trailingNode: false as const }),
     }),
     TextAlign.configure({ types: ["heading", "paragraph"] }),
     Highlight,
+    // Font, size and colour from the toolbar, kept as a style on a <span>.
+    TextStyle,
+    FontFamily,
+    FontSize,
+    Color,
     TaskList,
     TaskItem.configure({ nested: true }),
     // Only pictures uploaded to this app, so pasted web pages cannot bring in outside images.

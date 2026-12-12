@@ -4,8 +4,8 @@ import { useEditorState, type Editor } from "@tiptap/react";
 import { getOutline } from "@/lib/outline";
 import { Icon } from "@/components/ui";
 
-/** Left-hand "Document tabs" panel, styled after Google Docs. This editor has a single
- * tab per document, so the "+" is a placeholder; the heading list under it still works. */
+/** Left-hand "Document tabs" panel, styled after Google Docs. A document has a single tab, which
+ * jumps to the start of the document; the headings under it jump to their place. */
 export function DocumentOutline({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   const { items, cursor } = useEditorState({
     editor,
@@ -20,27 +20,28 @@ export function DocumentOutline({ editor, onClose }: { editor: Editor; onClose: 
     (node instanceof HTMLElement ? node : node.parentElement)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
+  function toStart() {
+    editor.chain().focus("start").run();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   return (
     <nav aria-label="Document tabs" className="w-56">
-      <div className="mb-1 flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={onClose} aria-label="Hide document tabs" title="Hide document tabs" className="grid h-8 w-8 place-items-center rounded-full text-ink-soft hover:bg-black/5">
-            <Icon name="arrowLeft" size={16} />
-          </button>
-          <h2 className="text-sm font-medium text-ink">Document tabs</h2>
-        </div>
-        <button
-          type="button"
-          title="Multiple tabs aren't supported in this editor"
-          className="grid h-8 w-8 place-items-center rounded-full text-ink-soft hover:bg-black/5"
-        >
-          <Icon name="plus" size={16} />
+      <div className="mb-1 flex items-center gap-1">
+        <button type="button" onClick={onClose} aria-label="Hide document tabs" title="Hide document tabs" className="icon-btn h-8 w-8">
+          <Icon name="arrowLeft" size={16} />
         </button>
+        <h2 className="text-sm font-medium text-ink">Document tabs</h2>
       </div>
-      <div className="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-ink bg-accent-soft">
+      <button
+        type="button"
+        onClick={toStart}
+        title="Go to the start of the document"
+        className="flex w-full items-center gap-2 rounded bg-accent-soft px-2 py-1.5 text-left text-sm text-ink hover:bg-highlight"
+      >
         <Icon name="file" size={16} />
         <span className="truncate">Tab 1</span>
-      </div>
+      </button>
       <div className="mt-2 pl-2">
         {items.length === 0 ? (
           <p className="text-xs leading-relaxed text-muted">Headings that you add to the document will appear here.</p>

@@ -13,7 +13,9 @@ const inline = (runs: Run[]) =>
     decoration: [r.underline || r.link ? "underline" : "", r.strike ? "lineThrough" : ""].filter(Boolean) as ("underline" | "lineThrough")[],
     background: r.highlight ? "#fef08a" : r.code ? "#f1f3f4" : undefined,
     link: r.link,
-    color: r.link ? "#0b57d0" : undefined,
+    color: r.link ? "#0b57d0" : r.color,
+    // Sizes carry over; fonts do not, since a PDF can only use the fonts embedded in it.
+    fontSize: r.size,
   }));
 
 const paragraph = (node: JSONContent, extra: Record<string, unknown> = {}): Content => {

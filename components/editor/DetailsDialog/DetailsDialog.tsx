@@ -33,25 +33,25 @@ export function DetailsDialog({ editor, title, ownerName, role, updatedAt, onClo
   ];
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 print:hidden" onMouseDown={onClose}>
+    <div className="modal print:hidden" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="details-title"
         onMouseDown={(e) => e.stopPropagation()}
-        className="animate-dialog-in w-full max-w-md rounded-2xl bg-sheet p-6 shadow-xl"
+        className="modal-panel max-w-md"
       >
         <div className="flex items-center justify-between">
           <h2 id="details-title" className="text-lg">Document details</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full hover:bg-black/5">
+          <button type="button" onClick={onClose} aria-label="Close" className="icon-btn h-8 w-8">
             <Icon name="x" size={18} />
           </button>
         </div>
         <dl className="mt-4 divide-y divide-line text-sm">
           {rows.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-4 py-2">
-              <dt className="text-muted">{label}</dt>
-              <dd className="truncate">{value}</dd>
+              <dt className="shrink-0 text-muted">{label}</dt>
+              <dd className="min-w-0 truncate text-right">{value}</dd>
             </div>
           ))}
         </dl>

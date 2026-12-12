@@ -25,7 +25,7 @@ const ROLE_OPTIONS: { value: ShareRole; label: string }[] = [
 
 const ROLE_TOASTS: Record<ShareRole, string> = { editor: "can now edit", commenter: "can now comment", viewer: "can now only view" };
 
-const selectClass = "h-8 rounded-md border border-line bg-sheet px-2 text-[13px] focus:border-accent focus:outline-none";
+const selectClass = "h-8 rounded-md border border-line bg-sheet px-2 text-13 focus:border-accent focus:outline-none";
 
 export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwner, onChange, onClose }: Props) {
   const toast = useToast();
@@ -36,13 +36,13 @@ export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwne
 
   const suggestions = SEED_USERS.filter((u) => u.id !== ownerId && !shares.some((s) => s.userId === u.id));
 
-  async function run(action: () => Promise<{ shares: ShareInfo[]; emailed?: boolean }>, success: string) {
+  async function run(action: () => Promise<{ shares: ShareInfo[] }>, success: string) {
     setBusy(true);
     setError(null);
     try {
       const result = await action();
       onChange(result.shares);
-      toast(result.emailed ? `${success}. Email sent.` : success);
+      toast(success);
       return true;
     } catch (e) {
       setError(errorMessage(e));
@@ -69,14 +69,14 @@ export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwne
 
   return (
     <aside aria-label="Sharing" className="flex h-full flex-col bg-sheet">
-      <div className="flex items-center justify-between px-6 pb-2 pt-5">
-        <h2 className="truncate text-[22px] text-ink">Share &ldquo;{docTitle}&rdquo;</h2>
-        <button type="button" onClick={onClose} aria-label="Close sharing" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-black/5 hover:text-ink">
+      <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4 sm:px-6 sm:pt-5">
+        <h2 className="min-w-0 truncate text-lg text-ink sm:text-[1.375rem]">Share &ldquo;{docTitle}&rdquo;</h2>
+        <button type="button" onClick={onClose} aria-label="Close sharing" className="icon-btn h-9 w-9">
           <Icon name="x" size={18} />
         </button>
       </div>
 
-      <div className="flex-1 space-y-6 overflow-y-auto px-6 py-3">
+      <div className="flex-1 space-y-6 overflow-y-auto px-4 py-3 sm:px-6">
         {isOwner ? (
           <form onSubmit={share} className="space-y-2">
             <label className="sr-only" htmlFor="share-email">
@@ -90,7 +90,7 @@ export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwne
               list="share-suggestions"
               placeholder="Add people by email, e.g. bob@ajaia.test"
               onChange={(e) => setEmail(e.target.value)}
-              className="h-12 w-full rounded-md border border-ink-soft/40 px-4 text-[15px] placeholder:text-muted focus:border-2 focus:border-accent focus:outline-none"
+              className="field"
             />
             <datalist id="share-suggestions">
               {suggestions.map((u) => (
@@ -161,7 +161,7 @@ export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwne
                       aria-label={`Remove ${s.name}`}
                       title="Remove access"
                       onClick={() => run(() => api.del(endpoints.share(docId, s.userId)), `Removed ${s.name}`)}
-                      className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-danger/10 hover:text-danger"
+                      className="grid h-10 w-10 place-items-center rounded-md text-muted hover:bg-danger/10 hover:text-danger sm:h-8 sm:w-8"
                     >
                       ×
                     </button>
@@ -176,7 +176,7 @@ export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwne
         </section>
       </div>
 
-      <div className="space-y-3 px-6 pb-5 pt-2">
+      <div className="space-y-3 border-t border-line px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 sm:border-t-0 sm:px-6 sm:pb-5 sm:pt-2">
         <div>
           <h3 className="text-base text-ink">General access</h3>
           <div className="mt-2 flex items-center gap-3">
@@ -187,7 +187,7 @@ export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwne
             </span>
           </div>
         </div>
-        <div className="flex items-center justify-between pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <Button className="rounded-full border-ink-soft/40 text-accent" onClick={copyLink}>
             <Icon name="link" size={16} /> Copy link
           </Button>

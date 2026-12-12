@@ -23,15 +23,14 @@ Built for the Ajaia **AI-Native Full Stack Developer** assignment.
 4. [Run locally](#run-locally)
 5. [Environment variables](#environment-variables)
 6. [Google sign-in setup](#google-sign-in-setup)
-7. [Share emails setup](#share-emails-setup)
-8. [Deploy to Vercel](#deploy-to-vercel)
-9. [Tests and quality checks](#tests-and-quality-checks)
-10. [How it works](#how-it-works)
-11. [API reference](#api-reference)
-12. [Project structure](#project-structure)
-13. [Security and production readiness](#security-and-production-readiness)
-14. [Scope: what is not built](#scope-what-is-not-built)
-15. [Troubleshooting](#troubleshooting)
+7. [Deploy to Vercel](#deploy-to-vercel)
+8. [Tests and quality checks](#tests-and-quality-checks)
+9. [How it works](#how-it-works)
+10. [API reference](#api-reference)
+11. [Project structure](#project-structure)
+12. [Security and production readiness](#security-and-production-readiness)
+13. [Scope: what is not built](#scope-what-is-not-built)
+14. [Troubleshooting](#troubleshooting)
 
 ## Try it in 1 minute
 
@@ -91,7 +90,6 @@ Sample files to try the import feature are in [`samples/`](samples): `kickoff.tx
   | Can comment | Yes | Yes | No | No |
   | Can view | Yes | No | No | No |
 
-- **Share emails:** when email is set up, people get an email with a link the first time a document is shared with them. The Share dialog says whether the email was sent.
 - Sharing with an email that has never signed in creates an **invite**. When that person first signs in with Google using that email, the document is already shared with them.
 - **Owned vs shared** is visible everywhere: the main menu and owner filter (Owned by me, Shared with me), a people icon with the owner's name and your access on shared cards, Access and Owner columns in list view, and an access badge in the editor.
 - Viewers and commenters get a read-only page and a notice. Editing commands are turned off, and the server rejects any edit anyway. A change of access applies to an open document within seconds.
@@ -160,13 +158,11 @@ npm run dev
 | `AUTH_SECRET` | Yes (production) | Signs sign-in sessions. Generate with `openssl rand -base64 32`. If missing, a key is derived from `DATABASE_URL` so the app still works. |
 | `AUTH_GOOGLE_ID` | Optional | Google OAuth client ID. Turns on "Sign in with Google". |
 | `AUTH_GOOGLE_SECRET` | Optional | Google OAuth client secret. |
-| `NEXT_PUBLIC_SITE_URL` | Optional | Absolute site URL, used for SEO metadata (Open Graph, sitemap, robots.txt) and for links in share emails. Defaults to `http://localhost:3000`. |
-| `SMTP_URL` | Optional | SMTP server for share emails, for example `smtps://USER:PASSWORD@smtp.example.com:465`. Works with any provider (Resend, SendGrid, Postmark, Amazon SES, Gmail). Emails are sent only when this and `EMAIL_FROM` are both set. |
-| `EMAIL_FROM` | Optional | Sender of share emails, for example `Ajaia Docs <docs@example.com>`. |
+| `NEXT_PUBLIC_SITE_URL` | Optional | Absolute site URL, used for SEO metadata (Open Graph, sitemap, robots.txt). Defaults to `http://localhost:3000`. |
 | `ALLOWED_EMAIL_DOMAINS` | Optional | Comma-separated list of domains allowed to sign in with Google, for example `ajaia.com,ajaia.co.uk`. Empty means any verified Google account. |
 | `DISABLE_DEMO_ACCOUNTS` | Optional | `true` hides the demo accounts and signs out anyone using one. |
 
-See [`.env.example`](.env.example). Never commit `.env.local`. With only `DATABASE_URL` and `AUTH_SECRET` set, the app works fully except for share emails.
+See [`.env.example`](.env.example). Never commit `.env.local`. With only `DATABASE_URL` and `AUTH_SECRET` set, the app works fully.
 
 ## Google sign-in setup
 
@@ -178,15 +174,6 @@ See [`.env.example`](.env.example). Never commit `.env.local`. With only `DATABA
 4. Optional: set `ALLOWED_EMAIL_DOMAINS` to your company's domain, and `DISABLE_DEMO_ACCOUNTS=true`.
 
 Without the Google variables the Google button is hidden and the demo accounts still work.
-
-## Share emails setup
-
-1. Create an account with any email provider that offers SMTP and verify your sending domain or address.
-2. Set `SMTP_URL` (the provider's SMTP host, port, user and password in one URL) and `EMAIL_FROM` (a verified sender).
-3. Set `NEXT_PUBLIC_SITE_URL` to your site's address so the link in the email points to it. On Vercel the deployment address is used if it is not set.
-4. Redeploy, then share a document with someone new. The Share dialog shows "Email sent".
-
-An email that cannot be sent never blocks sharing: the document is shared and the dialog simply does not say "Email sent".
 
 ## Deploy to Vercel
 
@@ -211,7 +198,7 @@ Nothing here needs a paid plan: Vercel Hobby and Neon Free are enough. Co-editin
 | `tests/unit/office-export.test.ts` | PDF and Word export with tables and pictures, tables in Markdown |
 | `tests/unit/suggestions.test.ts` | Suggestion mode: typed and deleted text, replacements, accept and reject, exports leave suggestions out |
 | `tests/unit/comments.test.ts` | Comments stay attached to their text when it moves, and report when it is gone |
-| `tests/unit/policy.test.ts` | Sign-in rules, commenter access, rate limit buckets, email escaping, image type checks, tables and pictures kept by the sanitizer |
+| `tests/unit/policy.test.ts` | Sign-in rules, commenter access, rate limit buckets, image type checks, tables and pictures kept by the sanitizer |
 | `tests/unit/http.test.ts` | Error responses: status codes, readable messages, nothing internal leaked |
 | `tests/unit/menus.test.ts`, `dashboard-menus.test.ts` | Menu rules: delete only for owners, editing commands off for viewers |
 | `tests/unit/outline.test.ts` | Document outline: heading order, levels and positions |
@@ -219,7 +206,7 @@ Nothing here needs a paid plan: Vercel Hobby and Neon Free are enough. Co-editin
 | `tests/unit/link.test.ts` | Link input: adds https, rejects `javascript:` and `data:` links |
 | `tests/integration/sharing.test.ts` | Sharing on a real database: viewer, editor, revoke, invites matched on first sign-in |
 | `tests/integration/api.test.ts` | Real API routes: 401 without a session, create, rename, save and reload with formatting, validation, sanitizing, owned vs shared, 403 for viewers, import, health |
-| `tests/integration/collaboration.test.ts` | Two editors merging edits, no older save overwriting a newer one, read-only roles, version history and restore, comment permissions, image access, share emails (against a test SMTP server), rate limits |
+| `tests/integration/collaboration.test.ts` | Two editors merging edits, no older save overwriting a newer one, read-only roles, version history and restore, comment permissions, image access, rate limits |
 | `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload, share, open as a viewer; import and reject files; main menu, settings, list view, templates, outline, menus, Ctrl+K link, shortcuts, delete; sign out |
 | `tests/e2e/collaboration.spec.ts` | Two people in two browsers: typing at the same time with cursors; suggestions and comments; a commenter; version history restore; tables, pictures, PDF, Word and Markdown downloads |
 
@@ -237,7 +224,6 @@ flowchart LR
   API --> Import["importers<br/>txt, md, docx to HTML"]
   Import --> Sanitize["sanitize<br/>HTML allow-list"]
   Service --> Sanitize
-  API --> Email["email<br/>SMTP, optional"]
 ```
 
 - **Data model:** `users`; `documents` (HTML content, owner); `document_shares` (document, user, role `viewer`, `commenter` or `editor`); `document_versions`; `document_comments`; `document_updates` and `document_presence` (co-editing); `document_images`; `rate_limits`.
@@ -259,7 +245,7 @@ All routes return JSON. Errors look like `{ "error": "Readable message" }`. Writ
 | `GET /api/documents/:id` | Anyone with access | Document with your role and its shares |
 | `PATCH /api/documents/:id` | Owner, editor | Update `{ title?, content? }`. Returns 409 if the document was restored meanwhile. |
 | `DELETE /api/documents/:id` | Owner | Delete the document |
-| `POST /api/documents/:id/shares` | Owner | Share or change access `{ email, role }`, emails people added for the first time |
+| `POST /api/documents/:id/shares` | Owner | Share or change access `{ email, role }`, invites people who have not signed in yet |
 | `DELETE /api/documents/:id/shares?userId=` | Owner | Remove access |
 | `POST /api/documents/:id/sync` | Anyone with access | Co-editing: send your changes and cursor, receive everyone else's and who is here |
 | `GET, POST /api/documents/:id/comments` | Read: anyone with access. Write: owner, editor, commenter | List comments, or add `{ body, quote?, position?, parentId? }` |
@@ -307,7 +293,7 @@ lib/                          Shared by browser and server (no secrets, no datab
   suggestions/  comments/  outline/  prefs/  api-client/  users/  format/
 server/                       Server-only code (guarded with "server-only")
   auth/  session/  users/  documents/ (services + repositories: documents, content, versions,
-  comments, sync)  images/  email/  policy/  ratelimit/  importers/  db/  route/  http/
+  comments, sync)  images/  policy/  ratelimit/  importers/  db/  route/  http/
 types/                        Shared TypeScript types
 tests/                        unit/, integration/ (Vitest), e2e/ (Playwright)
 samples/                      Files to try the import feature
@@ -332,7 +318,7 @@ screenshots/                  Screenshots and demo GIF
 
 - **Multiple real document tabs and Gemini AI writing assistance.** The menu bar and the left panel match Google Docs' **Tools**, **Extensions** and **Document tabs** look, but the "+" on a tab and the Tools/Extensions items are visual only, with no AI generation behind them.
 - **Instant co-editing.** Changes arrive within about a second, through requests the browser repeats, rather than instantly over a WebSocket. This keeps hosting to Vercel and Postgres alone. A WebSocket service would cut the delay without changing the editor.
-- **Comment notifications.** Share emails are sent, but there are no emails or @mentions for comments.
+- **Email notifications.** Sharing does not send an email, and there are no emails or @mentions for comments.
 - **Offline editing.** Changes made while offline are kept and sent when the connection returns, but only while the page stays open.
 
 ## Troubleshooting
@@ -345,7 +331,6 @@ screenshots/                  Screenshots and demo GIF
 | Google shows `redirect_uri_mismatch` | Add `https://YOUR-DOMAIN/api/auth/callback/google` exactly to the OAuth client. |
 | Google sign-in says access is denied | The email's domain is not in `ALLOWED_EMAIL_DOMAINS`, or the Google email is not verified. |
 | The demo accounts are missing | `DISABLE_DEMO_ACCOUNTS` is set to `true`. |
-| Share emails are not sent | Set both `SMTP_URL` and `EMAIL_FROM`, and check the sender is verified with your provider. The server log shows the SMTP error. |
 | "Too many requests" | A rate limit was reached. Wait a minute. The limits are in `config/config.ts`. |
 | Browser tests cannot find Chrome | Run `npx playwright install chromium`, or set `CHROME_PATH` to an installed Chrome. |
 | A file will not import | Only .txt, .md and .docx up to 2 MB are supported. |

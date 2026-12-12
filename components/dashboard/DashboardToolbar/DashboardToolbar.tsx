@@ -1,5 +1,7 @@
 "use client";
 
+import { Glyph } from "@/components/ui";
+
 export type DocFilter = "all" | "owned" | "shared";
 export type DocView = "grid" | "list";
 export type DocSort = "modified" | "title";
@@ -17,39 +19,33 @@ interface Props {
   onView: (v: DocView) => void;
   sort: DocSort;
   onSort: (s: DocSort) => void;
-  counts: Record<DocFilter, number>;
+  /** Opens a file from the computer as a new document. */
+  onOpenFile: () => void;
+  /** A file is being imported. */
+  opening?: boolean;
 }
-
-const GridIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
-);
-const ListIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z" /></svg>
-);
-const SortIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 11 6 3l3 8M4 8.5h4M14 4h6l-6 7h6M17 14v7m0 0-3-3m3 3 3-3" />
-  </svg>
-);
 
 const iconBtn = (on: boolean) => `grid h-10 w-10 place-items-center rounded-full ${on ? "bg-accent-soft text-accent-strong" : "text-ink-soft hover:bg-black/5"}`;
 
-export function DashboardToolbar({ filter, onFilter, view, onView, sort, onSort, counts }: Props) {
+export function DashboardToolbar({ filter, onFilter, view, onView, sort, onSort, onOpenFile, opening = false }: Props) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-base font-medium text-ink">Recent documents</h2>
       <div className="flex items-center gap-1">
         <label className="sr-only" htmlFor="owner-filter">Filter by owner</label>
-        <select
-          id="owner-filter"
-          value={filter}
-          onChange={(e) => onFilter(e.target.value as DocFilter)}
-          className="mr-2 h-9 rounded-md bg-transparent px-2 text-sm text-ink hover:bg-black/5 focus:outline-none"
-        >
-          {FILTERS.map((f) => (
-            <option key={f.id} value={f.id}>{f.label} ({counts[f.id]})</option>
-          ))}
-        </select>
+        <span className="relative mr-1 sm:mr-16">
+          <select
+            id="owner-filter"
+            value={filter}
+            onChange={(e) => onFilter(e.target.value as DocFilter)}
+            className="h-10 max-w-[11rem] appearance-none rounded bg-transparent pl-2 pr-7 text-sm font-medium text-ink hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:max-w-none"
+          >
+            {FILTERS.map((f) => (
+              <option key={f.id} value={f.id}>{f.label}</option>
+            ))}
+          </select>
+          <Glyph name="arrowDropDown" className="pointer-events-none absolute right-0.5 top-1/2 -translate-y-1/2 text-ink-soft" />
+        </span>
         <button
           type="button"
           onClick={() => onView(view === "grid" ? "list" : "grid")}
@@ -57,7 +53,7 @@ export function DashboardToolbar({ filter, onFilter, view, onView, sort, onSort,
           title={view === "grid" ? "List view" : "Grid view"}
           className={iconBtn(false)}
         >
-          {view === "grid" ? <ListIcon /> : <GridIcon />}
+          <Glyph name={view === "grid" ? "viewList" : "viewGrid"} />
         </button>
         <button
           type="button"
@@ -67,7 +63,10 @@ export function DashboardToolbar({ filter, onFilter, view, onView, sort, onSort,
           aria-pressed={sort === "title"}
           className={iconBtn(sort === "title")}
         >
-          <SortIcon />
+          <Glyph name="sortAlpha" />
+        </button>
+        <button type="button" onClick={onOpenFile} disabled={opening} aria-busy={opening} aria-label="Open a file" title="Open a file from your computer (.txt, .md or .docx)" className={iconBtn(false)}>
+          <Glyph name="folder" />
         </button>
       </div>
     </div>

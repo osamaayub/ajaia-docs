@@ -1,7 +1,5 @@
-// Co-editing, history, comments, images, email and rate limits against a real database.
+// Co-editing, history, comments, images and rate limits against a real database.
 // Runs only when DATABASE_URL is set.
-import { createServer, type Server } from "node:net";
-import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import type { SyncRequest, SyncResponse, User } from "@/types";
@@ -41,40 +39,13 @@ const as = <T,>(user: User, call: () => T) => signedIn.run(user, call);
 
 describe.skipIf(!process.env.DATABASE_URL)("collaboration (integration)", () => {
   const created: string[] = [];
-  const mail: string[] = [];
-  let smtp: Server;
 
   beforeAll(async () => {
-    // A minimal mail server that keeps what it receives.
-    smtp = createServer((socket) => {
-      let data = false;
-      socket.write("220 test\r\n");
-      socket.on("data", (chunk) => {
-        const text = chunk.toString();
-        if (data) {
-          mail.push(text);
-          if (text.includes("\r\n.\r\n")) {
-            data = false;
-            socket.write("250 ok\r\n");
-          }
-        } else if (/^DATA/i.test(text)) {
-          data = true;
-          socket.write("354 go\r\n");
-        } else if (/^QUIT/i.test(text)) socket.end("221 bye\r\n");
-        else socket.write("250 ok\r\n");
-      });
-    });
-    await new Promise<void>((done) => smtp.listen(0, "127.0.0.1", done));
-    vi.stubEnv("SMTP_URL", `smtp://127.0.0.1:${(smtp.address() as AddressInfo).port}`);
-    vi.stubEnv("EMAIL_FROM", "docs@ajaia.test");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://docs.example.com");
     await (await db()).query("DELETE FROM rate_limits");
   });
 
   afterAll(async () => {
     for (const id of created) await as(alice, () => document.DELETE(request("DELETE"), ctx({ id })));
-    vi.unstubAllEnvs();
-    smtp.close();
     await (await db()).end();
   });
 
@@ -241,17 +212,6 @@ describe.skipIf(!process.env.DATABASE_URL)("collaboration (integration)", () => 
     expect(copied).toMatch(/\/api\/images\/[0-9a-f-]{36}/);
     expect(copied).not.toContain(imageId);
     await as(bob, () => document.DELETE(request("DELETE"), ctx({ id: copy.id })));
-  });
-
-  it("emails someone the first time a document is shared with them", async () => {
-    const id = await createDoc();
-    mail.length = 0;
-    const first = await share(id, bob, "editor");
-    expect(first).toMatchObject({ emailed: true, emailEnabled: true });
-    const sent = mail.join("");
-    expect(sent).toContain("To: bob@ajaia.test");
-    expect(sent).toContain(`https://docs.example.com/docs/${id}`);
-    expect((await share(id, bob, "viewer")).emailed).toBe(false);
   });
 
   it("limits how fast one person can write", async () => {

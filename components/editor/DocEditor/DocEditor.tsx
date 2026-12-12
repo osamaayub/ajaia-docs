@@ -7,10 +7,11 @@ import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/r
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import type { CommentInfo, ShareInfo, User } from "@/types";
 import { ACCEPTED_FILE_INPUT, ACCEPTED_IMAGE_INPUT, DEFAULT_DOC_TITLE, MAX_QUOTE_LENGTH, MAX_TITLE_LENGTH } from "@/config";
-import { DOC_TEMPLATES } from "@/config/templates";
+import { FEATURED_TEMPLATES } from "@/config/templates";
 import { can } from "@/lib/access";
 import { api, ApiError, endpoints, errorMessage } from "@/lib/api-client";
 import { quoteOf } from "@/lib/comments";
+import { rememberTemplate } from "@/lib/prefs";
 import { downloadDocx, downloadPdf, downloadText, htmlToMarkdown, loadPictures, safeFilename, toHtmlDocument } from "@/lib/export";
 import { listSuggestions, resolveSuggestions, withoutSuggestions } from "@/lib/suggestions";
 import { useAutosave } from "@/hooks";
@@ -21,7 +22,7 @@ import { DocumentOutline } from "../DocumentOutline";
 import { EditorHeader } from "../EditorHeader";
 import { commentKey, createExtensions } from "../extensions";
 import { LinkDialog } from "../LinkDialog";
-import { EditorToolbar } from "../EditorToolbar";
+import { EditorToolbar, ModeSelect } from "../EditorToolbar";
 import { MenuBar, buildMenus, type EditorMode } from "../MenuBar";
 import { OpenDialog } from "../OpenDialog";
 import { SaveIndicator } from "../SaveIndicator";
@@ -33,12 +34,6 @@ import { TitleInput } from "../TitleInput";
 import { useDocumentSession, type DocumentSession } from "../useDocumentSession";
 import { VersionHistory } from "../VersionHistory";
 import { WordCount } from "../WordCount";
-
-const MODES: { value: EditorMode; label: string }[] = [
-  { value: "editing", label: "Editing" },
-  { value: "suggesting", label: "Suggesting" },
-  { value: "viewing", label: "Viewing" },
-];
 
 /** Loads the document and its shared editing state, then hands them to the editor workspace. */
 export function DocEditor({ id, user }: { id: string; user: User }) {
@@ -66,7 +61,7 @@ export function DocEditor({ id, user }: { id: string; user: User }) {
           <Skeleton className="h-5 w-56" />
         </div>
         <div
-          className="mx-auto mt-16 max-w-[816px] bg-sheet p-16 shadow-[var(--shadow-sheet)]"
+          className="mx-auto mt-4 max-w-page bg-sheet p-6 shadow-[var(--shadow-sheet)] sm:mt-16 sm:p-16"
           aria-label="Loading document"
         >
           <Skeleton className="h-7 w-1/2" />
@@ -400,7 +395,12 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
       mode,
       actions: {
         newDocument: () => createInNewTab({ title: DEFAULT_DOC_TITLE }),
-        newFromTemplate: (t) => createInNewTab({ title: t.title, content: t.html }),
+        newFromTemplate: (t) => {
+          rememberTemplate(t.id);
+          createInNewTab({ title: t.title, content: t.html });
+        },
+        // Like File > New in a word processor: the gallery opens in its own tab.
+        templateGallery: () => window.open("/templates", "_blank", "noopener"),
         openDocument: () => setShowOpen(true),
         makeCopy: () => createInNewTab({ title: `Copy of ${title}`.slice(0, MAX_TITLE_LENGTH), content: editor?.getHTML() }),
         details: () => setShowDetails(true),
@@ -430,6 +430,7 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
         italic: () => c()?.toggleItalic().run(),
         underline: () => c()?.toggleUnderline().run(),
         strike: () => c()?.toggleStrike().run(),
+        quote: () => c()?.toggleBlockquote().run(),
         paragraph: () => c()?.setParagraph().run(),
         heading: (level) => c()?.toggleHeading({ level }).run(),
         bulletList: () => c()?.toggleBulletList().run(),
@@ -449,7 +450,10 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
     });
   }, [editor, canEdit, isOwner, canComment, mode, exportAs, outlineOpen, zoom, title, createInNewTab, startComment, openHistory]);
 
-  const toolbarUi = useMemo(() => ({ openLink: () => setLinkOpen(true), print: () => window.print() }), []);
+  const toolbarUi = useMemo(
+    () => ({ openLink: () => setLinkOpen(true), print: () => window.print(), addComment: startComment, insertImage: () => imageInput.current?.click() }),
+    [startComment],
+  );
 
   function applyLink(href: string) {
     if (!editor) return;
@@ -479,7 +483,8 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
     }
   }
 
-  const people = [{ id: doc.ownerId, name: doc.ownerName }, ...shares.map((s) => ({ id: s.userId, name: s.name }))];
+  // Everyone with access but you: your own face is already on the account button.
+  const people = [{ id: doc.ownerId, name: doc.ownerName }, ...shares.map((s) => ({ id: s.userId, name: s.name }))].filter((p) => p.id !== user.id);
   const openThreads = comments.filter((c) => !c.parentId && !c.resolved).length + suggestions.length;
   const fileInput = (ref: typeof insertInput, onFile: (f: File) => void, accept: string = ACCEPTED_FILE_INPUT) => (
     <input
@@ -510,7 +515,11 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
         }
         badges={
           <>
-            {!isOwner && <RoleBadge role={doc.role} />}
+            {!isOwner && (
+              <span className="hidden sm:inline-flex">
+                <RoleBadge role={doc.role} />
+              </span>
+            )}
             {canEdit && <SaveIndicator status={autosave.status} error={autosave.error} onRetry={autosave.flush} />}
           </>
         }
@@ -518,7 +527,7 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
         actions={
           <>
             <PresenceBar peers={status.peers} online={status.online} />
-            {!status.peers.length && (
+            {!status.peers.length && people.length > 0 && (
               <span className="hidden md:block">
                 <AvatarStack people={people} />
               </span>
@@ -532,16 +541,17 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
               className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-full px-2 text-sm text-ink-soft hover:bg-black/5"
             >
               <Icon name="comment" size={20} />
-              {openThreads > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold text-white">{openThreads}</span>}
+              {openThreads > 0 && <span className="rounded-full bg-accent px-1.5 text-2xs font-semibold text-white">{openThreads}</span>}
             </button>
             <button
               type="button"
               onClick={() => setShowShare(true)}
               aria-expanded={showShare}
-              className="flex h-10 items-center gap-2 rounded-full bg-highlight px-5 text-sm font-medium text-[#001d35] hover:shadow-md"
+              aria-label="Share"
+              className="flex h-10 items-center gap-2 rounded-full bg-highlight px-3 text-sm font-medium text-[#001d35] hover:shadow-md sm:px-5"
             >
               <Icon name="lock" size={16} />
-              Share
+              <span className="hidden sm:inline">Share</span>
             </button>
             <UserMenu user={user} />
           </>
@@ -549,51 +559,11 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
       />
 
       {canEdit && editor && (
-        <div className="sticky top-[72px] z-20 bg-desk px-3 py-1.5 sm:px-4 print:hidden">
+        <div className="sticky top-18 z-20 bg-desk px-3 py-1.5 sm:px-4 print:hidden">
           <div className="flex items-center justify-between gap-2 overflow-x-auto rounded-xl bg-toolbar px-2 py-0.5 sm:rounded-full sm:px-3">
             <EditorToolbar editor={editor} ui={toolbarUi} zoom={zoom} onZoom={setZoom} suggesting={mode !== "editing"} />
             <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                disabled={mode !== "editing"}
-                onMouseDown={(e) => e.preventDefault()} // keep the cursor in the document
-                onClick={() => imageInput.current?.click()}
-                aria-label="Insert image"
-                title="Insert image"
-                className="grid h-8 w-8 place-items-center rounded text-ink-soft hover:bg-black/5 disabled:opacity-40"
-              >
-                <Icon name="image" size={16} />
-              </button>
-              <button
-                type="button"
-                disabled={mode !== "editing"}
-                onMouseDown={(e) => e.preventDefault()} // keep the cursor in the document
-                onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
-                aria-label="Insert table"
-                title="Insert table"
-                className="grid h-8 w-8 place-items-center rounded text-ink-soft hover:bg-black/5 disabled:opacity-40"
-              >
-                <Icon name="table" size={16} />
-              </button>
-              <button
-                type="button"
-                disabled={mode !== "editing"}
-                onMouseDown={(e) => e.preventDefault()} // keep the cursor in the document
-                onClick={() => insertInput.current?.click()}
-                title="Insert content from a .txt, .md or .docx file"
-                className="flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-sm text-ink-soft hover:bg-black/5 disabled:opacity-40"
-              >
-                <Icon name="upload" size={16} />
-                <span className="hidden sm:inline">Insert file</span>
-              </button>
-              <select
-                aria-label="Editing mode"
-                value={mode}
-                onChange={(e) => setMode(e.target.value as EditorMode)}
-                className="h-8 rounded-full border border-line bg-sheet px-2 text-sm text-ink-soft focus:border-accent focus:outline-none"
-              >
-                {MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
+              <ModeSelect mode={mode} onChange={setMode} />
             </div>
           </div>
           {mode === "editing" && <TableControls editor={editor} />}
@@ -603,7 +573,7 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
       {fileInput(importInput, uploadAsNew)}
       {fileInput(imageInput, insertImage, ACCEPTED_IMAGE_INPUT)}
 
-      <div className={`relative flex justify-center px-2 pt-4 sm:pt-5 print:p-0 ${showReview ? "lg:pr-[340px]" : ""}`}>
+      <div className={`relative flex justify-center px-0 pt-2 sm:px-2 sm:pt-5 print:p-0 ${showReview ? "lg:pr-85" : ""}`}>
         {editor && outlineOpen && (
           <aside className={`absolute left-4 top-6 hidden print:hidden ${showReview ? "2xl:block" : "xl:block"}`}>
             <div className="sticky top-32">
@@ -617,15 +587,15 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
             onClick={() => setOutlineOpen(true)}
             aria-label="Show document tabs"
             title="Show document tabs (Ctrl+Alt+H)"
-            className="absolute left-4 top-6 hidden h-10 w-10 place-items-center rounded-full text-ink-soft hover:bg-black/5 xl:grid print:hidden"
+            className="icon-btn absolute left-4 top-6 h-10 w-10 max-xl:hidden print:hidden"
           >
             <Icon name="outline" size={20} />
           </button>
         )}
-        <div className="w-full max-w-[816px]" style={{ zoom: zoom / 100 }}>
+        <div className="w-full max-w-page" style={{ zoom: zoom / 100 }}>
           {(!canEdit || mode === "suggesting") && (
-            <p className="mb-3 flex items-center gap-2 rounded-lg bg-accent-soft print:hidden px-4 py-2.5 text-sm text-[#041e49]">
-              <Icon name={canEdit ? "pencil" : "lock"} size={16} />
+            <p className="mx-2 mb-3 flex items-start gap-2 rounded-lg bg-accent-soft px-4 py-2.5 text-sm text-[#041e49] sm:mx-0 sm:items-center print:hidden">
+              <span className="mt-0.5 shrink-0 sm:mt-0"><Icon name={canEdit ? "pencil" : "lock"} size={16} /></span>
               {canEdit
                 ? "Suggesting: your changes are marked until someone accepts them."
                 : canComment
@@ -634,19 +604,22 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
             </p>
           )}
           {error && (
-            <div className="mb-3">
+            <div className="mx-2 mb-3 sm:mx-0">
               <Alert message={error} onClose={() => setError(null)} />
             </div>
           )}
-          <article className="min-h-[1056px] bg-sheet px-6 py-10 shadow-[var(--shadow-sheet)] sm:px-[96px] sm:py-[96px] print:min-h-0 print:p-0 print:shadow-none">
+          <article className="min-h-[calc(100dvh-8.75rem)] bg-sheet px-5 py-8 shadow-[var(--shadow-sheet)] sm:min-h-264 sm:px-12 sm:py-16 md:px-24 md:py-24 print:min-h-0 print:p-0 print:shadow-none">
             <EditorContent editor={editor} />
             {canEdit && mode === "editing" && editor && isBlank && (
               <div aria-label="Start with a template" role="group" className="mt-6 flex flex-wrap justify-center gap-2 print:hidden">
-                {DOC_TEMPLATES.map((t) => (
+                {FEATURED_TEMPLATES.map((t) => (
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => editor.chain().focus().setContent(t.html, { emitUpdate: true }).run()}
+                    onClick={() => {
+                      rememberTemplate(t.id);
+                      editor.chain().focus().setContent(t.html, { emitUpdate: true }).run();
+                    }}
                     className="flex items-center gap-2 rounded-full border border-line bg-sheet px-4 py-2 text-sm text-ink-soft hover:bg-black/5"
                   >
                     <Icon name="outline" size={16} />
@@ -660,21 +633,22 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
       </div>
 
       {editor && (
-        <footer className="fixed bottom-3 left-3 z-10 print:hidden rounded-md bg-sheet px-3 py-1 shadow-[var(--shadow-sheet)]">
+        // Phones have little room: the count is still in File > Details.
+        <footer className="fixed bottom-3 left-3 z-10 hidden rounded-md sm:block print:hidden bg-sheet px-3 py-1 shadow-[var(--shadow-sheet)]">
           <WordCount editor={editor} />
         </footer>
       )}
 
       {showShare && (
         <div
-          className="fixed inset-0 z-40 grid place-items-center bg-black/40 p-4"
+          className="scrim z-40 grid place-items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Share document"
           onMouseDown={() => setShowShare(false)}
         >
           <div
-            className="animate-dialog-in h-[min(620px,90vh)] w-full max-w-lg overflow-hidden rounded-2xl shadow-2xl"
+            className="h-dvh w-full animate-sheet-in overflow-hidden shadow-2xl sm:h-[min(38.75rem,90dvh)] sm:max-w-lg sm:animate-dialog-in sm:rounded-2xl"
             onMouseDown={(e) => e.stopPropagation()}
           >
             <SharePanel
@@ -701,7 +675,7 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
           canComment={canComment}
           canResolveSuggestions={canEdit}
           isOwner={isOwner}
-          topClass={canEdit ? "top-[118px]" : "top-[72px]"}
+          topClass={canEdit ? "sm:top-29.5" : "sm:top-18"}
           onStart={startComment}
           onAdd={addComment}
           onCancelDraft={() => setDraft(null)}

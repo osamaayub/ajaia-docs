@@ -11,7 +11,7 @@ export const ROLE_LABELS: Record<Role, string> = { owner: "Owner", editor: "Can 
 
 export function RoleBadge({ role }: { role: Role }) {
   return (
-    <span className={`inline-flex h-5 items-center rounded px-1.5 text-[11px] font-semibold ${STYLES[role]}`}>
+    <span className={`inline-flex h-5 items-center rounded px-1.5 text-2xs font-semibold ${STYLES[role]}`}>
       {ROLE_LABELS[role]}
     </span>
   );

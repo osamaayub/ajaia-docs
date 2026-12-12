@@ -10,7 +10,7 @@ export default function Loading() {
         <Skeleton className="mx-auto h-10 w-full max-w-md rounded-full" />
         <Skeleton className="h-10 w-10 rounded-full" />
       </div>
-      <div className="mx-auto max-w-[1100px] space-y-5 px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-app space-y-5 px-4 py-6 sm:px-6">
         <div className="flex items-center justify-between">
           <Skeleton className="h-6 w-40" />
           <Skeleton className="h-9 w-64 rounded-md" />
