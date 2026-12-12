@@ -12,7 +12,7 @@ A lightweight collaborative document editor, built for the Ajaia AI-Native Full 
 - **Rich text:** bold, italic, underline, strikethrough, highlight, Heading 1 to 3, bulleted, numbered and checklist lists, quotes, links, text alignment, clear formatting, undo and redo
 - **File upload:** import a `.txt`, `.md` or `.docx` file (max 2 MB) as a new document, or insert a file into the open document
 - **Sharing:** the owner shares by email with "Can edit" or "Can view" access, changes access, or removes it
-- **Owned vs shared:** the home page lists "My documents" and "Shared with me" separately, with role badges
+- **Owned vs shared:** an owner filter (Owned by anyone, Owned by me, Shared with me); shared documents show a people icon, the owner and your access, and the list view has Access and Owner columns
 - **Familiar word-processor layout:**
   - Home: search bar, "Start a new document" with a blank page, 4 starter templates and file import, "Recent documents" with real page thumbnails, an owner filter, grid or list view, A to Z sort, and a "more" menu on each document (open in new tab, rename, remove); drag a file anywhere to import
   - Editor: title with save status, a working **File / Edit / View / Insert / Format / Help** menu bar, a full toolbar (undo, redo, print, zoom, text style, marks, link, alignment, lists, clear formatting), a document outline of headings, a page on a light canvas, word count, print layout
