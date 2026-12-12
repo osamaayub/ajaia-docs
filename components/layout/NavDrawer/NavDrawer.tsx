@@ -46,13 +46,13 @@ export function NavDrawer({ open, onClose, onShortcuts }: Props) {
   }, [open, onClose]);
 
   if (!open) return null;
-  const item = "flex h-12 w-full items-center gap-5 rounded-r-full pl-6 pr-4 text-left text-[15px]";
+  const item = "flex h-12 w-full items-center gap-6 rounded-r-full pl-6 pr-4 text-left text-sm font-medium";
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Main menu">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       <nav className="animate-drawer-in absolute bottom-0 left-0 top-0 flex w-[280px] flex-col bg-sheet shadow-2xl">
-        <div className="flex h-16 items-center px-6">
+        <div className="flex h-[72px] items-center px-6">
           <Link href="/" onClick={onClose} aria-label="All documents">
             <Logo />
           </Link>
@@ -94,14 +94,21 @@ export function NavDrawer({ open, onClose, onShortcuts }: Props) {
         <hr className="border-line" />
         <ul className="py-2 pr-2">
           <li>
-            <a href="https://github.com/osamaayub/ajaia-docs#readme" target="_blank" rel="noopener noreferrer" className={`${item} text-ink hover:bg-black/5`}>
-              <Line><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></Line>
-              About and documentation
+            <a href="https://github.com/osamaayub/ajaia-docs" target="_blank" rel="noopener noreferrer" className={`${item} text-ink hover:bg-black/5`}>
+              <Tile color="#1f1f1f"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.7 4.7 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.5 2.5 5.5 2.8 5.5 2.8a4.3 4.3 0 0 0-.1 3.2A4.7 4.7 0 0 0 4 9.2c0 4.7 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V21" /></Tile>
+              Source code
             </a>
           </li>
         </ul>
-        <p className="mt-auto px-6 pb-5 text-xs leading-relaxed text-muted">
-          Import supports .txt, .md and .docx files up to 2 MB.
+        <hr className="border-line" />
+        <p className="mt-auto flex items-center justify-center gap-2 pb-6 text-xs text-ink-soft">
+          <a href="https://github.com/osamaayub/ajaia-docs#readme" target="_blank" rel="noopener noreferrer" className="hover:underline">
+            Documentation
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/osamaayub/ajaia-docs#security-and-production-readiness" target="_blank" rel="noopener noreferrer" className="hover:underline">
+            Security
+          </a>
         </p>
       </nav>
     </div>
