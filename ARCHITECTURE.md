@@ -59,7 +59,7 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
 
 ## UI and UX
 
-- The layout follows the patterns people already know from Google Docs, so there is nothing to learn: search in the top bar, "Start a new document", recent documents in grid or list view, starter templates, page thumbnails of real content, a File / Edit / View / Insert / Format / Help menu bar, a pill-shaped toolbar with zoom and print, a document outline, a page on a light canvas, and a share dialog. The logo and name are our own.
+- The layout follows the patterns people already know from Google Docs, so there is nothing to learn: a ☰ main menu, search in the top bar, "Start a new document", recent documents in grid or list view, starter templates, page thumbnails of real content, a File / Edit / View / Insert / Format / Help menu bar, a pill-shaped toolbar with zoom and print, a document outline, a page on a light canvas, and a share dialog. The logo and name are our own.
 - Visual identity: a blue accent, light-blue active states and selection, and Arial at 11pt on the page, the default people expect in a document.
 - Every command is reachable three ways: menu, toolbar, and keyboard shortcut (Ctrl+/ lists them).
 - Feedback for every action: save status (Saved, Saving, Not saved with Retry), toasts for share, import, export and delete, and a confirmation dialog before deleting.

@@ -1,179 +1,291 @@
 # Ajaia Docs
 
-A lightweight collaborative document editor, built for the Ajaia AI-Native Full Stack Developer assignment.
+A lightweight collaborative document editor in the style of Google Docs. Create and format documents in the browser, import files, share them with teammates as editors or viewers, and pick up where you left off.
 
-**Live app:** https://ajaia-docs-wine-sigma.vercel.app
-**Source code:** https://github.com/osamaayub/ajaia-docs
-**Walkthrough video:** see `VIDEO_URL.txt`
+Built for the Ajaia **AI-Native Full Stack Developer** assignment.
 
-## What it does
-
-- **Documents:** create, rename, edit in the browser, autosave, reopen
-- **Rich text:** bold, italic, underline, strikethrough, highlight, Heading 1 to 3, bulleted, numbered and checklist lists, quotes, links, text alignment, clear formatting, undo and redo
-- **File upload:** import a `.txt`, `.md` or `.docx` file (max 2 MB) as a new document, or insert a file into the open document
-- **Sharing:** the owner shares by email with "Can edit" or "Can view" access, changes access, or removes it. Sharing with a new email sends an invite: that person sees the document when they first sign in with Google.
-- **Owned vs shared:** an owner filter (Owned by anyone, Owned by me, Shared with me); shared documents show a people icon, the owner and your access, and the list view has Access and Owner columns
-- **Familiar word-processor layout:**
-  - Home: search bar, "Start a new document" with a blank page, 4 starter templates and file import, "Recent documents" with real page thumbnails, an owner filter, grid or list view, A to Z sort, and a "more" menu on each document (open in new tab, rename, remove); drag a file anywhere to import
-  - Editor: title with save status, a working **File / Edit / View / Insert / Format / Help** menu bar, a full toolbar (undo, redo, print, zoom, text style, marks, link, alignment, lists, clear formatting), a document outline of headings, a page on a light canvas, word count, print layout
-  - Share dialog with people, access levels, general access and copy link; keyboard shortcuts dialog (Ctrl+/); toasts and confirmation dialogs
-- **Export:** download any document as Markdown (.md) or a web page (.html)
-- **Persistence:** documents and shares are stored in Postgres and survive refreshes and redeploys
-
-## Sign-in and demo accounts
-
-Sign in two ways (Auth.js):
-
-- **Sign in with Google**, shown when a Google OAuth client is configured (see "Google sign-in" below). Your account is created on first sign-in.
-- **Demo accounts** for reviewers, no password needed.
-- **Sign out** from the account menu (your avatar, top right), which also has **Switch account**.
-
-Demo accounts:
-
-| Name | Email |
+| | |
 | --- | --- |
-| Alice Khan | alice@ajaia.test |
-| Bob Smith | bob@ajaia.test |
-| Carol Lee | carol@ajaia.test |
+| **Live app** | https://ajaia-docs-wine-sigma.vercel.app |
+| **Source code** | https://github.com/osamaayub/ajaia-docs |
+| **Walkthrough video** | see [`VIDEO_URL.txt`](VIDEO_URL.txt) |
+| **Architecture note** | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| **AI workflow note** | [`AI_WORKFLOW.md`](AI_WORKFLOW.md) |
+| **What is included** | [`SUBMISSION.md`](SUBMISSION.md) |
 
-**To review sharing:** sign in as Alice, create a document and click **Share** (top right) to share it with `bob@ajaia.test`. Then open the account menu (avatar, top right), click "Switch account", sign in as Bob, and choose "Shared with me" in the owner filter. Shared documents show a people icon, the owner's name and your access on their card. Using a second browser or a private window lets you stay signed in as both users at once.
+![Demo: create, format, share, open as a second user](screenshots/demo.gif)
 
-Sample files to test import are in `samples/`. A short demo of the full flow is in `screenshots/demo.gif`.
+## Contents
 
-![Demo](screenshots/demo.gif)
+1. [Try it in 1 minute](#try-it-in-1-minute)
+2. [Features](#features)
+3. [Screenshots](#screenshots)
+4. [Run locally](#run-locally)
+5. [Environment variables](#environment-variables)
+6. [Google sign-in setup](#google-sign-in-setup)
+7. [Deploy to Vercel](#deploy-to-vercel)
+8. [Tests and quality checks](#tests-and-quality-checks)
+9. [How it works](#how-it-works)
+10. [API reference](#api-reference)
+11. [Project structure](#project-structure)
+12. [Security and production readiness](#security-and-production-readiness)
+13. [Scope: what is not built, and what is next](#scope-what-is-not-built-and-what-is-next)
+14. [Troubleshooting](#troubleshooting)
+
+## Try it in 1 minute
+
+1. Open https://ajaia-docs-wine-sigma.vercel.app and choose a **demo account** (no password), or **Sign in with Google** if it is enabled.
+2. Click **Blank document** or a template, type a heading, and try **bold**, lists and alignment. The status next to the title changes to **Saved**.
+3. Click **Share** (top right), add `bob@ajaia.test`, and choose **Can view** or **Can edit**.
+4. Open your avatar menu (top right), choose **Switch account**, and sign in as **Bob Smith**.
+5. Open the **main menu** (☰, top left) and choose **Shared with me**. Bob sees the document, read-only if you chose Can view.
+
+Tip: use a private window for the second account to stay signed in as both people at once.
+
+### Demo accounts
+
+| Name | Email | Use it to |
+| --- | --- | --- |
+| Alice Khan | alice@ajaia.test | Own documents and share them |
+| Bob Smith | bob@ajaia.test | Receive shared documents |
+| Carol Lee | carol@ajaia.test | A third person for access tests |
+
+Sample files to try the import feature are in [`samples/`](samples): `kickoff.txt`, `meeting-notes.md`, `product-brief.docx`.
+
+## Features
+
+### Documents and editing
+- Create a blank document or start from a template (Meeting notes, Project proposal, Weekly status, Product brief)
+- Rename from the title box, from **File > Rename**, or from the ⋮ menu on the home screen
+- Rich text: **bold**, *italic*, <u>underline</u>, ~~strikethrough~~, highlight, Normal text and Heading 1 to 3, bulleted, numbered and checklist lists, quotes, links, text alignment, horizontal lines, clear formatting
+- Every command is available from the **toolbar**, the **File / Edit / View / Insert / Format / Help** menus, and a **keyboard shortcut** (press **Ctrl+/** for the list)
+- **Autosave** about a second after you stop typing, with a Saved / Saving / Not saved status and Retry. Ctrl+S saves at once. Opening a document never changes its "last modified" time.
+- **Document outline** of headings on the left (click to jump), **zoom** from 50% to 200%, word count, **print** layout
+- **Export** from File > Download as Markdown (.md) or web page (.html)
+
+### File upload
+- **Import a file as a new document** from the home screen, from File > Import, or by **dragging a file anywhere** on the home screen
+- **Insert a file into the open document** from the toolbar or Insert > Content from a file
+- Supported: **.txt, .md and .docx, up to 2 MB**. This limit is shown in the UI. Other types get a clear error message.
+
+### Sharing
+- Every document has one **owner**. The owner shares by email with **Can edit** or **Can view** access, changes access, or removes it, from the **Share** dialog.
+- Sharing with an email that has never signed in creates an **invite**. When that person first signs in with Google using that email, the document is already shared with them.
+- **Owned vs shared** is visible everywhere: the main menu and owner filter (Owned by me, Shared with me), a people icon with the owner's name and your access on shared cards, Access and Owner columns in list view, and an access badge in the editor.
+- Viewers get a read-only page and a notice. Editing commands are turned off, and the server rejects any edit anyway.
+
+### Home screen
+- **Main menu** (☰) with All documents, Owned by me, Shared with me, keyboard shortcuts, sign out, and documentation
+- Search by title or text, owner filter, grid or list view (remembered per browser), A to Z sort
+- Page thumbnails rendered from each document's real content
+- ⋮ menu on each document: Open in new tab, Rename, Remove (owner only, with a confirmation dialog)
+
+### Accounts
+- **Sign in with Google** (Auth.js), shown when configured, plus three **demo accounts** for quick review
+- **Sign out** and **Switch account** from the avatar menu, or Sign out from the main menu
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Sign in](screenshots/0-login.png) **Sign in** | ![Home](screenshots/1-home.png) **Home with templates** |
+| ![Editor](screenshots/3-editor.png) **Editor with outline** | ![Format menu](screenshots/4-format-menu.png) **Menus** |
+| ![Share](screenshots/5-share-dialog.png) **Share dialog** | ![View only](screenshots/7-view-only.png) **View-only access** |
+| ![Main menu](screenshots/10-main-menu.png) **Main menu** | ![Account menu](screenshots/9-account-menu.png) **Account menu and sign out** |
+
+More in [`screenshots/`](screenshots).
 
 ## Run locally
 
-Requirements: Node 20+ and a Postgres database (a free [Neon](https://neon.tech) database works, or local Postgres).
+**Requirements:** Node.js 20 or newer, and a Postgres database (a free [Neon](https://neon.tech) database, or Postgres on your machine).
 
 ```bash
+git clone https://github.com/osamaayub/ajaia-docs.git
+cd ajaia-docs
 npm install
-cp .env.example .env.local     # then set DATABASE_URL (and optionally AUTH_SECRET and Google keys)
-npm run dev                    # http://localhost:3000
+cp .env.example .env.local      # then set DATABASE_URL (see below)
+npm run dev                     # open http://localhost:3000
 ```
 
-There is no migration step. Tables and the three demo users are created automatically on the first request.
+There is **no migration step**. On the first request the app creates its tables and the three demo accounts.
 
-Local Postgres example:
+Using Postgres on your machine:
 
 ```bash
 createdb ajaia
 echo 'DATABASE_URL="postgresql://localhost/ajaia"' > .env.local
+npm run dev
 ```
 
-## Tests and checks
+### Scripts
 
-```bash
-npm run check       # lint + type check + all unit and integration tests
-npm test            # unit tests, plus integration tests when DATABASE_URL is set
-npm run test:e2e    # browser tests (Playwright); run `npx playwright install chromium` once first
-npm run build
-```
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` then `npm start` | Production build and server |
+| `npm run check` | Lint, type check, and all unit and integration tests |
+| `npm test` | Unit tests, plus integration tests when `DATABASE_URL` is set |
+| `npm run test:e2e` | Browser tests with Playwright (run `npx playwright install chromium` once) |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
+
+## Environment variables
+
+| Name | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Postgres connection string. For Neon, use the string with `sslmode=require`. |
+| `AUTH_SECRET` | Recommended | Signs sign-in sessions. Generate with `openssl rand -base64 32`. If missing, a key is derived from `DATABASE_URL` so the app still works. |
+| `AUTH_GOOGLE_ID` | Optional | Google OAuth client ID. Turns on "Sign in with Google". |
+| `AUTH_GOOGLE_SECRET` | Optional | Google OAuth client secret. |
+
+See [`.env.example`](.env.example). Never commit `.env.local`.
+
+## Google sign-in setup
+
+1. In [Google Cloud Console > Credentials](https://console.cloud.google.com/apis/credentials), click **Create credentials > OAuth client ID**, type **Web application**. If asked, set up the OAuth consent screen first (External, your app name and email).
+2. Under **Authorized redirect URIs** add:
+   - `https://ajaia-docs-wine-sigma.vercel.app/api/auth/callback/google` (or your own domain)
+   - `http://localhost:3000/api/auth/callback/google` for local development
+3. Put the client ID and secret into `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` (in `.env.local`, or in Vercel > Settings > Environment Variables) and redeploy.
+
+Without these variables the Google button is hidden and the demo accounts still work.
+
+## Deploy to Vercel
+
+1. Import the GitHub repository in Vercel (preset: Next.js, no build settings to change).
+2. Add `DATABASE_URL` and `AUTH_SECRET`. Add the two Google variables to enable Google sign-in.
+3. Deploy. Every push to `main` deploys again.
+4. Open `https://YOUR-DOMAIN/api/health`. It should return `{"status":"ok","database":"ok"}`.
+
+Nothing here needs a paid plan: Vercel Hobby and Neon Free are enough.
+
+## Tests and quality checks
+
+**44 unit and integration tests and 5 browser tests, all passing.** GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs lint, type check, all tests against a Postgres service, the production build, and the browser tests on every push.
 
 | Suite | What it covers |
 | --- | --- |
 | `tests/unit/access.test.ts` | Owner, editor and viewer permission rules |
 | `tests/unit/validation.test.ts` | Title, content and share input validation |
-| `tests/unit/importers.test.ts` | .txt, .md and .docx conversion, rejected types, bad .docx |
-| `tests/unit/sanitize.test.ts` | Unsafe HTML (scripts, event handlers, javascript: links, other styles) is stripped; alignment, highlight, links and checklists are kept |
+| `tests/unit/importers.test.ts` | .txt, .md and .docx conversion; rejected types; a broken .docx |
+| `tests/unit/sanitize.test.ts` | Scripts, event handlers, `javascript:` links and other styles are removed; alignment, highlight, links and checklists are kept |
 | `tests/unit/export.test.ts` | Markdown and HTML export |
-| `tests/unit/http.test.ts` | Error responses: status codes, readable messages, no leaked internals |
-| `tests/unit/menus.test.ts` | Menu bar rules: delete only for owners, editing commands disabled for viewers |
+| `tests/unit/http.test.ts` | Error responses: status codes, readable messages, nothing internal leaked |
+| `tests/unit/menus.test.ts` | Menu rules: delete only for owners, editing commands off for viewers |
 | `tests/unit/outline.test.ts` | Document outline: heading order, levels and positions |
 | `tests/unit/dashboard.test.ts` | Home list: owner filter, search, newest first, A to Z sort |
-| `tests/unit/link.test.ts` | Link input: adds https, rejects javascript: and data: links |
-| `tests/integration/sharing.test.ts` | Full sharing flow on a real database: viewer, editor, revoke |
-| `tests/integration/api.test.ts` | Real API route handlers: 401 without a session, create, rename, save and reload with formatting, validation errors, sanitizing, owned vs shared lists, 403 for viewers, import, health |
-| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload (persistence), share as viewer, open as Bob read-only, import a .md file, reject an unsupported file, list view, start from a template, outline, menu bar,Ctrl+K link, shortcuts dialog, delete from the File menu, sign out (session cleared, pages and API require sign-in again) |
+| `tests/unit/link.test.ts` | Link input: adds https, rejects `javascript:` and `data:` links |
+| `tests/integration/sharing.test.ts` | Sharing on a real database: viewer, editor, revoke, invites matched on first sign-in |
+| `tests/integration/api.test.ts` | Real API routes: 401 without a session, create, rename, save and reload with formatting, validation, sanitizing, owned vs shared, 403 for viewers, import, health |
+| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload, share, open as a viewer; import and reject files; main menu, list view, templates, outline, menus, Ctrl+K link, shortcuts, delete; sign out |
 
-44 unit and integration tests and 5 browser tests, all passing. Integration and browser tests need `DATABASE_URL`; they are skipped otherwise.
+Integration and browser tests need `DATABASE_URL` and are skipped without it.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check, all tests against a Postgres service, the production build, and the browser tests on every push.
+## How it works
 
-## Production readiness
+```mermaid
+flowchart LR
+  UI["Browser<br/>Next.js pages + Tiptap editor"] -->|"typed api client"| API["API routes<br/>authedRoute()"]
+  API --> Auth["Auth.js session<br/>Google or demo"]
+  API --> Service["documents.service<br/>permission checks"]
+  Service --> Repo["documents.repository<br/>parameterized SQL"]
+  Repo --> DB[("Postgres<br/>Neon")]
+  API --> Import["importers<br/>txt, md, docx to HTML"]
+  Import --> Sanitize["sanitize<br/>HTML allow-list"]
+  Service --> Sanitize
+```
 
-- **Security:** Auth.js sessions (signed, httpOnly JWT cookies) with Google OAuth, server-side permission checks on every request, 404 (not 403) for documents you cannot see, HTML sanitized on save and import with an allow-list, parameterized SQL, and security headers (no framing, nosniff, HSTS, strict referrer).
-- **Reliability:** autosave with ordered saves and retry (and no save when nothing changed, so opening a document never changes its "last modified"), a small connection pool sized for serverless, idempotent schema setup under an advisory lock, a `/api/health` endpoint that checks the database, and friendly error and not-found pages.
-- **Validation:** Zod schemas on every input, a 2 MB upload limit, a 1 MB document limit and a 200 character title limit, all in `config/`.
-- **Sharing invites:** sharing with an email that has never signed in creates an invited user. When that person signs in with Google using the same email, the shared documents are already there.
-- **Demo accounts on purpose:** three password-less demo accounts stay available so reviewers can test sharing quickly. In a real company deployment they would be turned off.
+- **Data model:** `users`, `documents` (HTML content, owner), `document_shares` (document, user, role `viewer` or `editor`).
+- **Permissions:** one pure module (`lib/access`) decides the role and what it allows. Every service function checks it before reading or writing. People without access get 404, so they cannot discover documents.
+- **Editor:** Tiptap (ProseMirror). Content is stored as HTML and cleaned with an allow-list on every save and import.
 
-## Google sign-in
+More detail and the reasons behind each choice: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
-1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of type **Web application**.
-2. Add the authorized redirect URIs:
-   - `https://YOUR-DOMAIN/api/auth/callback/google` (for this deployment: `https://ajaia-docs-wine-sigma.vercel.app/api/auth/callback/google`)
-   - `http://localhost:3000/api/auth/callback/google` for local use
-3. Set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` (and `AUTH_SECRET`) in `.env.local` or in Vercel, then redeploy.
+## API reference
 
-Without these variables the Google button is hidden and the demo accounts still work.
+All routes return JSON. Errors look like `{ "error": "Readable message" }`.
 
-## Deploy (Vercel)
-
-1. Import the GitHub repo in Vercel.
-2. Add the environment variables `DATABASE_URL` (your Neon connection string) and `AUTH_SECRET` (`openssl rand -base64 32`). Add `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` to enable Google sign-in.
-3. Deploy. No other setup is needed.
+| Method and path | Who | What |
+| --- | --- | --- |
+| `GET /api/documents` | Signed in | `{ owned, shared }` lists |
+| `POST /api/documents` | Signed in | Create `{ title?, content? }`, returns `{ id }` |
+| `GET /api/documents/:id` | Owner, editor, viewer | Document with your role and its shares |
+| `PATCH /api/documents/:id` | Owner, editor | Update `{ title?, content? }` |
+| `DELETE /api/documents/:id` | Owner | Delete the document |
+| `POST /api/documents/:id/shares` | Owner | Share or change access `{ email, role }` |
+| `DELETE /api/documents/:id/shares?userId=` | Owner | Remove access |
+| `POST /api/import?mode=new` | Signed in | Upload a file (form field `file`), create a document |
+| `POST /api/import?mode=convert` | Signed in | Upload a file, return `{ html }` to insert |
+| `GET, POST /api/auth/*` | Anyone | Auth.js sign-in, callback and sign-out |
+| `GET /api/health` | Anyone | App and database health |
 
 ## Project structure
 
-Every module and component is a folder with an `index.ts` barrel, so imports stay short:
-`import { Button, RoleBadge } from "@/components/ui"`, `import { can } from "@/lib/access"`.
+Every module and component is a folder with an `index.ts`, so imports stay short: `import { Button, Menu } from "@/components/ui"`, `import { can } from "@/lib/access"`.
 
 ```
 app/                          Pages and API routes (Next.js App Router)
+  page.tsx  login/  docs/[id]/  not-found.tsx  error.tsx
   api/documents/              List, create, read, update, delete
   api/documents/[id]/shares/  Share, change access, remove access
   api/import/                 File upload and conversion
-  api/auth/[...nextauth]/     Auth.js: Google sign-in, demo accounts, sign-out
+  api/auth/[...nextauth]/     Auth.js: Google, demo accounts, sign-out
   api/health/                 Health check (app and database)
-config/                       App-wide constants (limits, file types, autosave delay) and templates
-types/                        Shared TypeScript types
 components/
-  ui/                         Reusable building blocks
-    Button/  Avatar/  RoleBadge/  Alert/  Toast/  ConfirmDialog/
-    EmptyState/  Skeleton/  FileUploadButton/  Icon/  Menu/  PageThumbnail/
-  editor/                     Document editing screen
-    DocEditor/  EditorHeader/  MenuBar/ (menus built by a pure, tested function)
-    EditorToolbar/ (config-driven, with ZoomSelect and BlockTypeSelect)  extensions/
-    DocumentOutline/  LinkDialog/  TitleInput/  SaveIndicator/  SharePanel/
-    ShortcutsDialog/  WordCount/
-  dashboard/                  Dashboard/  SearchBar/  StartStrip/ (templates)  DashboardToolbar/
-                              DocumentGrid/  DocumentCard/  DocumentRow/  RenameDialog/
-  layout/                     AppHeader/  Logo/  UserMenu/
-  auth/                       LoginForm/ (Google button and demo accounts)
-hooks/
-  useAutosave/                Debounced, ordered autosave with retry
-lib/                          Shared by client and server (no secrets, no database)
-  access/                     Pure permission rules (owner, editor, viewer)
-  validation/                 Zod schemas
-  users/                      Demo accounts
-  api-client/                 Typed fetch wrapper and the endpoint map
-  export/                     Markdown and HTML export
-  sanitize/                   HTML allow-list applied on save and import
-  outline/                    Headings outline from the editor document
-  format/                     Date formatting
+  ui/                         Button, Avatar, RoleBadge, Alert, Toast, ConfirmDialog, EmptyState,
+                              Skeleton, Icon, Menu, PageThumbnail, FileUploadButton, ShortcutsDialog
+  layout/                     AppHeader, NavDrawer (main menu), Logo, UserMenu
+  auth/                       LoginForm (Google button and demo accounts)
+  dashboard/                  Dashboard, SearchBar, StartStrip (templates), DashboardToolbar,
+                              DocumentGrid, DocumentCard, DocumentRow, RenameDialog
+  editor/                     DocEditor, EditorHeader, MenuBar, EditorToolbar, extensions,
+                              DocumentOutline, LinkDialog, TitleInput, SaveIndicator,
+                              SharePanel, WordCount
+config/                       Limits, file types, autosave delay, templates
+hooks/                        useAutosave (ordered, debounced saves with retry)
+lib/                          Shared by browser and server (no secrets, no database)
+  access/  validation/  sanitize/  export/  outline/  api-client/  users/  format/
 server/                       Server-only code (guarded with "server-only")
-  db/                         pool.ts, schema.ts (auto setup), client.ts
-  documents/                  documents.repository.ts (SQL) and documents.service.ts (permission checks)
-  importers/                  converters.ts (txt, md, docx) and importers.ts (validation, routing)
-  route/                      authedRoute() wrapper: auth plus consistent JSON errors
-  auth/                       Auth.js setup (Google provider, demo provider, session callbacks)
-  users/                      User lookup, sign-in upsert by email, invites
-  session/                    getCurrentUser() and requireUser() from the Auth.js session
-  http/                       HttpError and error responses
-tests/                        unit/, integration/ (Vitest) and e2e/ (Playwright)
-.github/workflows/ci.yml      CI: lint, type check, tests, build, browser tests
-samples/                        Files to try the import feature
-screenshots/                    App screenshots
+  auth/  session/  users/  documents/ (service + repository)  importers/  db/  route/  http/
+types/                        Shared TypeScript types
+tests/                        unit/, integration/ (Vitest), e2e/ (Playwright)
+samples/                      Files to try the import feature
+screenshots/                  Screenshots and demo GIF
+.github/workflows/ci.yml      Continuous integration
 ```
 
-### Layers
+**Layers:** API route → service (permission checks) → repository (SQL) → Postgres. Routes stay thin: they validate input with Zod and call one service function. The UI talks to the API only through `lib/api-client`.
 
-`API route` -> `service` (permission checks) -> `repository` (SQL) -> Postgres.
-Routes stay thin: they parse input with Zod and call one service function. The UI calls the API only through `lib/api-client`.
+## Security and production readiness
 
-## Supported upload types
+- **Sign-in:** Auth.js with Google OAuth (verified email required) and signed, httpOnly session cookies. Each request re-checks that the user exists.
+- **Access control:** checked on the server for every request. Viewers cannot edit, only owners can share or delete, and people without access get 404.
+- **Input safety:** Zod validation on every input, parameterized SQL, document HTML cleaned with an allow-list on every save and import, safe link schemes only.
+- **Limits:** 2 MB uploads, 1 MB documents, 200 character titles (all in `config/`).
+- **Headers:** no framing, nosniff, HSTS, strict referrer policy, no `X-Powered-By`.
+- **Reliability:** ordered autosave with retry, a connection pool sized for serverless, idempotent schema setup under an advisory lock, `/api/health`, friendly error and not-found pages.
+- **Demo accounts** stay on so reviewers can test sharing quickly. A company deployment would turn them off and allow only the company's Google domain.
 
-`.txt`, `.md` and `.docx`, up to 2 MB. Other types are rejected with a clear message in the UI. `.docx` import keeps headings, bold, italic and lists. Images and complex Word layouts are not imported.
+## Scope: what is not built, and what is next
 
-See `ARCHITECTURE.md` for design decisions and `AI_WORKFLOW.md` for how AI tools were used.
+Deliberately not built, to keep depth in editing, file handling and sharing:
+- Real-time co-editing (the last save wins), presence and cursors
+- Comments, suggestion mode and version history
+- Images and tables in documents, PDF export
+- Email notifications for shares
+
+Next, with 2 to 4 more hours:
+1. Version history: a snapshot on each save, with view and restore
+2. A conflict warning when someone else saved first
+3. Restrict Google sign-in to the company domain and turn off demo accounts in production
+4. API rate limiting
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `DATABASE_URL is not set` | Create `.env.local` from `.env.example` and set `DATABASE_URL`. |
+| `/api/health` returns 503 | The database is unreachable. Check the connection string and that the Neon project is not paused. |
+| The Google button is missing | Set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`, then restart or redeploy. |
+| Google shows `redirect_uri_mismatch` | Add `https://YOUR-DOMAIN/api/auth/callback/google` exactly to the OAuth client. |
+| Browser tests cannot find Chrome | Run `npx playwright install chromium`, or set `CHROME_PATH` to an installed Chrome. |
+| A file will not import | Only .txt, .md and .docx up to 2 MB are supported. |

@@ -10,3 +10,4 @@ export * from "./PageThumbnail";
 export * from "./RoleBadge";
 export * from "./Skeleton";
 export * from "./Toast";
+export * from "./ShortcutsDialog";

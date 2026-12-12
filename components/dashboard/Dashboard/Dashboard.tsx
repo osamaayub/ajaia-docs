@@ -27,14 +27,20 @@ export function selectDocuments(lists: DocLists, filter: DocFilter, query: strin
     : found.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export function Dashboard({ user }: { user: User }) {
+export function Dashboard({ user, initialFilter = "all" }: { user: User; initialFilter?: DocFilter }) {
   const router = useRouter();
   const toast = useToast();
   const [lists, setLists] = useState<DocLists | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [filter, setFilter] = useState<DocFilter>("all");
+  const [filter, setFilterState] = useState<DocFilter>(initialFilter);
+  // Keep the filter in the URL so the main menu links and the back button work.
+  const setFilter = (f: DocFilter) => {
+    setFilterState(f);
+    router.replace(f === "all" ? "/" : `/?filter=${f}`, { scroll: false });
+  };
+  useEffect(() => setFilterState(initialFilter), [initialFilter]);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<DocSort>("modified");
   const [view, setViewState] = useState<DocView>("grid");

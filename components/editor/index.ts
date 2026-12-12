@@ -5,7 +5,6 @@ export * from "./SharePanel";
 export * from "./TitleInput";
 export * from "./WordCount";
 export * from "./MenuBar";
-export * from "./ShortcutsDialog";
 export * from "./EditorHeader";
 export * from "./LinkDialog";
 export * from "./DocumentOutline";

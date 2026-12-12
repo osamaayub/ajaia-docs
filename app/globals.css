@@ -112,3 +112,9 @@ body {
 
 /* The page itself shows focus; no outline box around the writing area. */
 :is(.doc-content, .doc-preview):focus-visible, .ProseMirror:focus-visible { outline: none; }
+
+@keyframes drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+.animate-drawer-in { animation: drawer-in 180ms ease-out; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Icon } from "@/components/ui";
+import { Icon } from "../Icon";
 
 const SHORTCUTS: [string, string][] = [
   ["Save now", "Ctrl+S"],

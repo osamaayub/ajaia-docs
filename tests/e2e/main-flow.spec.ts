@@ -71,6 +71,14 @@ test("rejects an unsupported file type with a clear message", async ({ page }) =
 
 test("menu bar, shortcuts help and list view work", async ({ page }) => {
   await signInAs(page, "Carol Lee");
+  // Main menu drawer filters the home screen through the URL.
+  await page.getByRole("button", { name: "Main menu" }).click();
+  await page.getByRole("dialog", { name: "Main menu" }).getByRole("link", { name: "Shared with me" }).click();
+  await expect(page).toHaveURL(/filter=shared/);
+  await expect(page.getByLabel("Filter by owner")).toHaveValue("shared");
+  await page.getByLabel("Filter by owner").selectOption("all");
+  await expect(page).not.toHaveURL(/filter=/);
+
   await page.getByRole("button", { name: "List view" }).click();
   await expect(page.getByText("Last modified")).toBeVisible();
   await page.getByRole("button", { name: "Grid view" }).click();

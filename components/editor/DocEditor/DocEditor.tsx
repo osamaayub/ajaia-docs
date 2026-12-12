@@ -11,7 +11,7 @@ import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { downloadText, htmlToMarkdown, safeFilename, toHtmlDocument } from "@/lib/export";
 import { useAutosave } from "@/hooks";
 import { AppHeader, UserMenu } from "@/components/layout";
-import { Alert, AvatarStack, ConfirmDialog, Icon, RoleBadge, Skeleton, useToast } from "@/components/ui";
+import { Alert, AvatarStack, ConfirmDialog, Icon, RoleBadge, ShortcutsDialog, Skeleton, useToast } from "@/components/ui";
 import { DocumentOutline } from "../DocumentOutline";
 import { EditorHeader } from "../EditorHeader";
 import { createExtensions } from "../extensions";
@@ -20,7 +20,7 @@ import { EditorToolbar } from "../EditorToolbar";
 import { MenuBar, buildMenus } from "../MenuBar";
 import { SaveIndicator } from "../SaveIndicator";
 import { SharePanel } from "../SharePanel";
-import { ShortcutsDialog } from "../ShortcutsDialog";
+
 import { TitleInput } from "../TitleInput";
 import { WordCount } from "../WordCount";
 
