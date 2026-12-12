@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SEED_USERS } from "@/lib/users";
-import { api, errorMessage } from "@/lib/api-client";
+import { APP_NAME } from "@/config";
+import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { Alert } from "@/components/ui";
 
 export default function LoginPage() {
@@ -15,7 +16,7 @@ export default function LoginPage() {
     setPending(userId);
     setError(null);
     try {
-      await api.post("/api/session", { userId });
+      await api.post(endpoints.session, { userId });
       router.push("/");
       router.refresh();
     } catch (e) {
@@ -27,7 +28,7 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-screen place-items-center bg-gray-50 px-4">
       <div className="w-full max-w-sm rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">Ajaia Docs</h1>
+        <h1 className="text-xl font-semibold">{APP_NAME}</h1>
         <p className="mt-1 text-sm text-gray-600">
           Demo sign-in. Pick a seeded account. Open a second browser or a private window as another user to test sharing.
         </p>

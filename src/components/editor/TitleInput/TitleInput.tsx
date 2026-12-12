@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { api, errorMessage } from "@/lib/api-client";
-import { MAX_TITLE_LENGTH } from "@/lib/validation";
+import { api, endpoints, errorMessage } from "@/lib/api-client";
+import { MAX_TITLE_LENGTH } from "@/config";
 
 interface Props {
   docId: string;
@@ -25,7 +25,7 @@ export function TitleInput({ docId, initialTitle, editable, onSaved }: Props) {
       return setTitle(saved);
     }
     try {
-      const res = await api.patch<{ title: string }>(`/api/documents/${docId}`, { title: next });
+      const res = await api.patch<{ title: string }>(endpoints.document(docId), { title: next });
       setSaved(res.title);
       setTitle(res.title);
       setError(null);

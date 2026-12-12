@@ -1,2 +1,2 @@
-export { Dashboard } from "./Dashboard";
-export { DocumentList } from "./DocumentList";
+export * from "./Dashboard";
+export * from "./DocumentList";

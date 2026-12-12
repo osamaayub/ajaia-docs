@@ -41,7 +41,14 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
 - **Last write wins.** There is no real-time co-editing. If two people edit the same document at once, the last save wins. Real-time collaboration (Yjs plus a websocket server) was the biggest feature I chose not to build.
 - **File upload converts to editable content** instead of storing attachments. It is the most useful product behaviour and needs no file storage service. Supported: .txt, .md, .docx up to 2 MB.
 - **`pg` instead of an ORM.** A handful of explicit SQL queries, parameterized against injection, and no binary engine to download at build time.
-- **Reusable patterns.** `authedRoute()` wraps every API handler with auth and consistent JSON errors. A typed `api` client handles errors in the UI the same way everywhere. Each module is a folder with an `index.ts`.
+- **Layered and reusable code.**
+  - Routes are thin. `authedRoute()` wraps every handler with auth and consistent JSON errors.
+  - `documents.service.ts` holds the permission checks, and `documents.repository.ts` holds only SQL.
+  - One `config` module holds all limits, so the UI and server never disagree (for example, the accepted upload types).
+  - The UI calls the API only through a typed `api` client and one `endpoints` map.
+  - The editor toolbar is driven by a config array, so adding a button is one entry.
+  - Every module and component is a folder with an `index.ts` barrel, for short imports.
+  - Server modules import `server-only`, so they can never be bundled into the browser by mistake.
 
 ## What I deprioritized
 

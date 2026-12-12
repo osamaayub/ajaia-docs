@@ -7,14 +7,14 @@ import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import type { DocDetail, ShareInfo } from "@/types";
 import { can } from "@/lib/access";
-import { api, errorMessage } from "@/lib/api-client";
+import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { useAutosave } from "@/hooks";
 import { Alert, Button, FileUploadButton, RoleBadge } from "@/components/ui";
-import { EditorToolbar } from "./EditorToolbar";
-import { ExportMenu } from "./ExportMenu";
-import { SaveIndicator } from "./SaveIndicator";
-import { SharePanel } from "./SharePanel";
-import { TitleInput } from "./TitleInput";
+import { EditorToolbar } from "../EditorToolbar";
+import { ExportMenu } from "../ExportMenu";
+import { SaveIndicator } from "../SaveIndicator";
+import { SharePanel } from "../SharePanel";
+import { TitleInput } from "../TitleInput";
 
 /** Loads the document, then hands it to the editor workspace. */
 export function DocEditor({ id }: { id: string }) {
@@ -22,7 +22,7 @@ export function DocEditor({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.get<DocDetail>(`/api/documents/${id}`).then(setDoc, (e) => setError(errorMessage(e)));
+    api.get<DocDetail>(endpoints.document(id)).then(setDoc, (e) => setError(errorMessage(e)));
   }, [id]);
 
   if (error) {
@@ -50,7 +50,7 @@ function EditorWorkspace({ doc }: { doc: DocDetail }) {
   const [title, setTitle] = useState(doc.title);
 
   const saveContent = useCallback(
-    (content: string) => api.patch(`/api/documents/${doc.id}`, { content }),
+    (content: string) => api.patch(endpoints.document(doc.id), { content }),
     [doc.id],
   );
   const autosave = useAutosave(saveContent);
@@ -86,7 +86,7 @@ function EditorWorkspace({ doc }: { doc: DocDetail }) {
     setImporting(true);
     setError(null);
     try {
-      const { html } = await api.upload<{ html: string }>("/api/import?mode=convert", file);
+      const { html } = await api.upload<{ html: string }>(endpoints.importConvert, file);
       editor.chain().focus().insertContent(html).run();
     } catch (e) {
       setError(errorMessage(e));

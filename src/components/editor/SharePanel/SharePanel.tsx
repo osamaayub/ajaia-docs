@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { ShareInfo, ShareRole } from "@/types";
-import { api, errorMessage } from "@/lib/api-client";
+import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { SEED_USERS } from "@/lib/users";
 import { Alert, Button } from "@/components/ui";
 
@@ -39,7 +39,7 @@ export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChang
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const okay = await run(() => api.post(`/api/documents/${docId}/shares`, { email, role }));
+    const okay = await run(() => api.post(endpoints.shares(docId), { email, role }));
     if (okay) setEmail("");
   }
 
@@ -65,7 +65,7 @@ export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChang
                   disabled={busy}
                   aria-label={`Access for ${s.name}`}
                   onChange={(e) =>
-                    run(() => api.post(`/api/documents/${docId}/shares`, { email: s.email, role: e.target.value }))
+                    run(() => api.post(endpoints.shares(docId), { email: s.email, role: e.target.value }))
                   }
                   className="rounded border border-gray-300 px-1 py-0.5 text-xs"
                 >
@@ -77,7 +77,7 @@ export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChang
                   className="px-2 py-0.5 text-xs"
                   disabled={busy}
                   aria-label={`Remove ${s.name}`}
-                  onClick={() => run(() => api.del(`/api/documents/${docId}/shares?userId=${encodeURIComponent(s.userId)}`))}
+                  onClick={() => run(() => api.del(endpoints.share(docId, s.userId)))}
                 >
                   Remove
                 </Button>

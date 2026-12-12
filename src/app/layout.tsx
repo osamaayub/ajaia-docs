@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { APP_NAME } from "@/config";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Ajaia Docs",
+  title: APP_NAME,
   description: "A lightweight collaborative document editor",
 };
 

@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { DocLists, DocSummary } from "@/types";
-import { api, errorMessage } from "@/lib/api-client";
+import { api, endpoints, errorMessage } from "@/lib/api-client";
+import { DEFAULT_DOC_TITLE, SUPPORTED_IMPORT_LABEL } from "@/config";
 import { Alert, Button, FileUploadButton } from "@/components/ui";
-import { DocumentList } from "./DocumentList";
+import { DocumentList } from "../DocumentList";
 
 export function Dashboard() {
   const router = useRouter();
@@ -16,7 +17,7 @@ export function Dashboard() {
 
   const load = useCallback(async () => {
     try {
-      setLists(await api.get<DocLists>("/api/documents"));
+      setLists(await api.get<DocLists>(endpoints.documents));
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -30,7 +31,7 @@ export function Dashboard() {
     setCreating(true);
     setError(null);
     try {
-      const { id } = await api.post<{ id: string }>("/api/documents", { title: "Untitled document" });
+      const { id } = await api.post<{ id: string }>(endpoints.documents, { title: DEFAULT_DOC_TITLE });
       router.push(`/docs/${id}`);
     } catch (e) {
       setError(errorMessage(e));
@@ -42,7 +43,7 @@ export function Dashboard() {
     setUploading(true);
     setError(null);
     try {
-      const { id } = await api.upload<{ id: string }>("/api/import?mode=new", file);
+      const { id } = await api.upload<{ id: string }>(endpoints.importAsNew, file);
       router.push(`/docs/${id}`);
     } catch (e) {
       setError(errorMessage(e));
@@ -53,7 +54,7 @@ export function Dashboard() {
   async function deleteDoc(doc: DocSummary) {
     if (!window.confirm(`Delete "${doc.title}"? This cannot be undone.`)) return;
     try {
-      await api.del(`/api/documents/${doc.id}`);
+      await api.del(endpoints.document(doc.id));
       await load();
     } catch (e) {
       setError(errorMessage(e));
@@ -71,7 +72,7 @@ export function Dashboard() {
           </Button>
         </div>
       </div>
-      <p className="-mt-4 text-xs text-gray-500">Import supports .txt, .md and .docx files up to 2 MB.</p>
+      <p className="-mt-4 text-xs text-gray-500">Import supports {SUPPORTED_IMPORT_LABEL}.</p>
 
       <Alert message={error} onClose={() => setError(null)} />
 

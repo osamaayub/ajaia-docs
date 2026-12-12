@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { User } from "@/types";
+import { APP_NAME } from "@/config";
 
 export function AppHeader({ user }: { user: User }) {
   return (
@@ -7,7 +8,7 @@ export function AppHeader({ user }: { user: User }) {
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 font-semibold text-gray-900">
           <span className="grid h-7 w-7 place-items-center rounded bg-blue-600 text-sm text-white">A</span>
-          Ajaia Docs
+          {APP_NAME}
         </Link>
         <div className="flex items-center gap-3 text-sm">
           <span className="text-gray-600">

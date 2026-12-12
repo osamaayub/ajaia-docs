@@ -73,38 +73,51 @@ To run the integration test: `DATABASE_URL="postgresql://..." npm test`
 
 ## Project structure
 
+Every module and component is a folder with an `index.ts` barrel, so imports stay short:
+`import { Button, RoleBadge } from "@/components/ui"`, `import { can } from "@/lib/access"`.
+
 ```
 src/
-  app/                 Pages and API routes (Next.js App Router)
-    api/documents/     List, create, read, update, delete, share
-    api/import/        File upload and conversion
-    api/session/       Mock sign-in and sign-out
+  app/                          Pages and API routes (Next.js App Router)
+    api/documents/              List, create, read, update, delete
+    api/documents/[id]/shares/  Share, change access, remove access
+    api/import/                 File upload and conversion
+    api/session/                Mock sign-in and sign-out
+  config/                       App-wide constants (limits, file types, cookie, autosave delay)
+  types/                        Shared TypeScript types
   components/
-    editor/            DocEditor, toolbar, title, save status, share panel
-    dashboard/         Document lists
-    layout/            App header
-    ui/                Reusable Button, Badge, Alert, FileUploadButton
-  hooks/               useAutosave
-  lib/                 Code shared by client and server
-    access/            Pure permission rules
-    validation/        Zod schemas
-    users/             Seeded demo users
-    api-client/        Typed fetch wrapper
-    format/            Date formatting
-    export/            Markdown and HTML export
-  server/              Server-only code
-    db/                Postgres pool and auto schema setup
-    documents/         Data access with permission checks
-    importers/         File to HTML conversion
-    route/             Route wrapper for auth and consistent errors
-    session/           Cookie session
-    http/              HttpError and error responses
-  types/               Shared TypeScript types
-tests/                 Vitest tests
-samples/               Files to try the import feature
+    ui/                         Reusable building blocks
+      Button/  RoleBadge/  Alert/  FileUploadButton/
+    editor/                     Document editing screen
+      DocEditor/  EditorToolbar/ (config-driven)  TitleInput/
+      SaveIndicator/  SharePanel/  ExportMenu/
+    dashboard/                  Dashboard/  DocumentList/
+    layout/                     AppHeader/
+  hooks/
+    useAutosave/                Debounced, ordered autosave with retry
+  lib/                          Shared by client and server (no secrets, no database)
+    access/                     Pure permission rules (owner, editor, viewer)
+    validation/                 Zod schemas
+    users/                      Seeded demo users
+    api-client/                 Typed fetch wrapper and the endpoint map
+    export/                     Markdown and HTML export
+    format/                     Date formatting
+  server/                       Server-only code (guarded with "server-only")
+    db/                         pool.ts, schema.ts (auto setup), client.ts
+    documents/                  documents.repository.ts (SQL) and documents.service.ts (permission checks)
+    importers/                  converters.ts (txt, md, docx) and importers.ts (validation, routing)
+    route/                      authedRoute() wrapper: auth plus consistent JSON errors
+    session/                    Cookie session
+    http/                       HttpError and error responses
+tests/                          Vitest tests
+samples/                        Files to try the import feature
+screenshots/                    App screenshots
 ```
 
-Each module is a folder with an `index.ts`, so imports stay short, for example `import { can } from "@/lib/access"`.
+### Layers
+
+`API route` -> `service` (permission checks) -> `repository` (SQL) -> Postgres.
+Routes stay thin: they parse input with Zod and call one service function. The UI calls the API only through `lib/api-client`.
 
 ## Supported upload types
 

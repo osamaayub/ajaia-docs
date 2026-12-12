@@ -1,9 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import { Button } from "./Button";
-
-export const ACCEPTED_FILES = ".txt,.md,.docx";
+import { ACCEPTED_FILE_INPUT } from "@/config";
+import { Button } from "../Button";
 
 interface Props {
   label: string;
@@ -23,7 +22,7 @@ export function FileUploadButton({ label, busy, disabled, onFile }: Props) {
       <input
         ref={input}
         type="file"
-        accept={ACCEPTED_FILES}
+        accept={ACCEPTED_FILE_INPUT}
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];

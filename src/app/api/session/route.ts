@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { findSeedUser } from "@/lib/users";
-import { SESSION_COOKIE } from "@/server/session";
+import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/config";
 import { HttpError } from "@/server/http";
 import { ok, readJson, route } from "@/server/route";
 
@@ -16,7 +16,7 @@ export const POST = route(async ({ req }) => {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: SESSION_MAX_AGE_SECONDS,
   });
   return res;
 });

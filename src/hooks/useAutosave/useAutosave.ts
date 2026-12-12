@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage } from "@/lib/api-client";
+import { AUTOSAVE_DELAY_MS } from "@/config";
 
 export type SaveStatus = "saved" | "dirty" | "saving" | "error";
 
@@ -9,7 +10,7 @@ export type SaveStatus = "saved" | "dirty" | "saving" | "error";
  * Debounced autosave. Only one save runs at a time, and the latest value always wins.
  * Failed saves keep the pending value so the user can retry without losing work.
  */
-export function useAutosave<T>(save: (value: T) => Promise<unknown>, delayMs = 800) {
+export function useAutosave<T>(save: (value: T) => Promise<unknown>, delayMs = AUTOSAVE_DELAY_MS) {
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [error, setError] = useState<string | null>(null);
   const pending = useRef<{ value: T } | null>(null);
