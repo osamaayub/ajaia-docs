@@ -1,0 +1,60 @@
+# Architecture Note
+
+## Goal and approach
+
+The brief asks for the strongest working slice of a Google Docs-style editor in a few hours. I chose to go deep on the core loop (write, format, save, reopen, share) and to make access rules correct, instead of covering many features shallowly.
+
+## Stack
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| App | Next.js 15 (App Router), TypeScript | One codebase for UI and API, easy Vercel deploy |
+| Editor | Tiptap 3 (ProseMirror) | Reliable rich text, schema-based, good keyboard shortcuts |
+| Storage | Postgres via `pg` (Neon in production) | Real relational data for users, documents and shares. Free tier, nothing for reviewers to pay for |
+| Validation | Zod | One schema per input, shared by client and server |
+| Styling | Tailwind CSS | Fast, consistent UI |
+| Tests | Vitest | Fast unit and integration tests |
+
+## Data model
+
+```
+users            (id, name, email)
+documents        (id uuid, title, content html, owner_id -> users, created_at, updated_at)
+document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, role 'viewer' | 'editor')
+                 primary key (document_id, user_id)
+```
+
+- Content is stored as the HTML that Tiptap produces. Formatting survives save and reload, and the editor re-parses it through its schema on load, so unknown or unsafe markup is dropped.
+- Tables and seed users are created on first request inside a transaction with an advisory lock. Reviewers do not need a migration step, and concurrent cold starts are safe.
+
+## Access control
+
+- All permission logic is in one pure module, `src/lib/access`: `resolveRole()` decides owner, editor, viewer or none, and `can(role, action)` decides what each role may do.
+- Owner: view, edit, rename, share, delete. Editor: view, edit, rename. Viewer: view only.
+- Every data function in `src/server/documents` loads the document, resolves the role and checks it before doing anything. The UI hides controls too, but the server is the source of truth.
+- A user with no access gets **404, not 403**, so they cannot discover which documents exist.
+
+## Key decisions and tradeoffs
+
+- **Mocked auth with seeded users.** The brief allows it. A cookie stores the user id, validated against the seed list. This kept time for the editor and sharing. Not secure for production.
+- **Autosave instead of a Save button.** Debounced (800 ms), one request at a time, latest content wins, failed saves keep the content and show Retry. Ctrl/Cmd+S saves at once, and the browser warns before closing with unsaved changes.
+- **Last write wins.** There is no real-time co-editing. If two people edit the same document at once, the last save wins. Real-time collaboration (Yjs plus a websocket server) was the biggest feature I chose not to build.
+- **File upload converts to editable content** instead of storing attachments. It is the most useful product behaviour and needs no file storage service. Supported: .txt, .md, .docx up to 2 MB.
+- **`pg` instead of an ORM.** A handful of explicit SQL queries, parameterized against injection, and no binary engine to download at build time.
+- **Reusable patterns.** `authedRoute()` wraps every API handler with auth and consistent JSON errors. A typed `api` client handles errors in the UI the same way everywhere. Each module is a folder with an `index.ts`.
+
+## What I deprioritized
+
+- Real-time collaboration, presence and cursors
+- Comments, suggestions and version history
+- Real authentication and user sign-up
+- Images, tables and links in the editor
+- Export to PDF or Word
+
+## What I would build next with 2 to 4 more hours
+
+1. Version history: save a snapshot on each save, with a list to view and restore
+2. Conflict detection: send `updatedAt` with each save and warn if someone else saved first
+3. Export to Markdown and PDF
+4. Playwright end-to-end test for the share flow in the browser
+5. Real auth (for example Auth.js with email magic links)

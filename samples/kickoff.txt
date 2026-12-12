@@ -1,0 +1,5 @@
+Project kickoff
+
+Goals for this quarter:
+Ship the editor.
+Collect feedback from two teams.
