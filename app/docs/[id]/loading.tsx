@@ -9,7 +9,7 @@ export default function Loading() {
         <Skeleton className="h-5 w-56" />
       </div>
       <div
-        className="mx-auto mt-16 max-w-[816px] bg-sheet p-16 shadow-[var(--shadow-sheet)]"
+        className="mx-auto mt-16 max-w-page bg-sheet p-16 shadow-[var(--shadow-sheet)]"
         aria-label="Loading document"
       >
         <Skeleton className="h-7 w-1/2" />

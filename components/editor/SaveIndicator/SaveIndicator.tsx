@@ -23,7 +23,8 @@ export function SaveIndicator({ status, error, onRetry }: { status: SaveStatus; 
       ) : (
         <span className={`h-1.5 w-1.5 rounded-full ${DOT[status]}`} aria-hidden="true" />
       )}
-      {TEXT[status]}
+      {/* On phones only problems are spelled out; the cloud or dot says the rest. */}
+      <span className={status === "error" ? "" : "sr-only sm:not-sr-only"}>{TEXT[status]}</span>
       {status === "error" && (
         <>
           {error && <span className="hidden sm:inline">: {error}</span>}

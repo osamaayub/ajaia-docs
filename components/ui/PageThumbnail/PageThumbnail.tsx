@@ -4,12 +4,12 @@ export function PageThumbnail({ html, emptyLabel = "Empty document" }: { html: s
     <div className="relative h-full w-full overflow-hidden bg-sheet" aria-hidden="true" inert>
       {html ? (
         <div
-          className="doc-preview pointer-events-none absolute left-0 top-0 w-[400%] origin-top-left scale-[0.25] px-[72px] py-[64px]"
+          className="doc-preview pointer-events-none absolute left-0 top-0 w-[400%] origin-top-left scale-[0.25] px-18 py-16"
           style={{ minHeight: 0 }}
           dangerouslySetInnerHTML={{ __html: html }}
         />
       ) : (
-        <p className="p-4 text-[11px] italic text-muted">{emptyLabel}</p>
+        <p className="p-4 text-2xs italic text-muted">{emptyLabel}</p>
       )}
     </div>
   );

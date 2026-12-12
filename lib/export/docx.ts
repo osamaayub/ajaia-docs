@@ -32,7 +32,9 @@ const textRun = (r: Run) =>
     underline: r.underline ? {} : undefined,
     strike: r.strike,
     highlight: r.highlight ? "yellow" : undefined,
-    font: r.code ? "Courier New" : undefined,
+    font: r.code ? "Courier New" : r.font,
+    size: r.size ? Math.round(r.size * 2) : undefined, // half-points
+    color: r.color?.slice(1),
     style: r.link ? "Hyperlink" : undefined,
   });
 

@@ -11,6 +11,13 @@ const ALLOWED_TAGS = [
 
 const IMAGE_SRC = /^\/api\/images\/[0-9a-f-]{36}$/;
 const ALIGN = [/^(left|center|right|justify)$/];
+// Text styles from the toolbar's font, size and colour controls, each held to a plain value
+// so nothing else (url(), expressions) can ride along in a style attribute.
+const TEXT_STYLES = {
+  "font-family": [/^["']?[A-Za-z][A-Za-z0-9 ]{0,40}["']?$/],
+  "font-size": [/^\d{1,3}(\.\d{1,2})?pt$/],
+  color: [/^#[0-9a-fA-F]{3,8}$/, /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\)$/],
+};
 // Attributes of a pending suggestion (suggestion mode).
 const SUGGESTION = ["data-suggestion-id", "data-author-id", "data-author-name"];
 
@@ -32,8 +39,9 @@ export function sanitizeDocumentHtml(html: string): string {
       h1: ["style"],
       h2: ["style"],
       h3: ["style"],
+      span: ["style"],
     },
-    allowedStyles: { "*": { "text-align": ALIGN } },
+    allowedStyles: { "*": { "text-align": ALIGN }, span: TEXT_STYLES },
     allowedSchemes: ["http", "https", "mailto"],
     // Only pictures uploaded to this app: no tracking pixels or data URLs.
     exclusiveFilter: (frame) => frame.tag === "img" && !IMAGE_SRC.test(frame.attribs.src ?? ""),

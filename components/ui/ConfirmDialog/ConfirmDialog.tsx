@@ -27,18 +27,18 @@ export function ConfirmDialog({ open, title, description, confirmLabel, busy, on
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onMouseDown={onCancel}>
+    <div className="modal" onMouseDown={onCancel}>
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-desc"
         onMouseDown={(e) => e.stopPropagation()}
-        className="animate-dialog-in w-full max-w-sm rounded-xl bg-sheet p-5 shadow-xl"
+        className="modal-panel max-w-sm"
       >
         <h2 id="confirm-title" className="text-base font-semibold">{title}</h2>
         <p id="confirm-desc" className="mt-1.5 text-sm text-ink-soft">{description}</p>
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           <Button ref={cancelRef} onClick={onCancel} disabled={busy}>Cancel</Button>
           <Button variant="danger-solid" onClick={onConfirm} disabled={busy}>
             {busy ? "Deleting..." : confirmLabel}

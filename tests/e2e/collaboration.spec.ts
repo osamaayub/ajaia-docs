@@ -101,7 +101,8 @@ test("suggestions can be reviewed, and comments discussed", async ({ browser }) 
   await alice.page.keyboard.type("Ship on Friday");
   await shows(bob.page, "Ship on Friday");
 
-  await bob.page.getByRole("combobox", { name: "Editing mode" }).selectOption("suggesting");
+  await bob.page.getByRole("button", { name: /^Editing mode/ }).click();
+  await bob.page.getByRole("menuitemradio", { name: /Suggesting/ }).click();
   await selectText(bob.page, "Friday");
   await bob.page.keyboard.type("Monday");
   await expect(body(bob.page).locator("del[data-suggestion-id]")).toContainText("Friday");

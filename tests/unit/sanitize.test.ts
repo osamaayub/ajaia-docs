@@ -40,3 +40,20 @@ describe("sanitizeDocumentHtml with rich features", () => {
     expect(out).not.toContain('type="text"');
   });
 });
+
+describe("sanitizeDocumentHtml with text styles", () => {
+  it("keeps the font, size and colour the toolbar sets", () => {
+    const out = sanitizeDocumentHtml('<p><span style="font-family: Georgia; font-size: 14pt; color: #cc4125">Hi</span> <span style="font-family: &quot;Times New Roman&quot;; color: rgb(204, 65, 37)">there</span></p>');
+    expect(out).toContain("font-family:Georgia");
+    expect(out).toContain("font-size:14pt");
+    expect(out).toContain("color:#cc4125");
+    expect(out).toContain("rgb(204, 65, 37)");
+    expect(out).toMatch(/Times New Roman/);
+  });
+
+  it("drops anything else in a text style", () => {
+    const out = sanitizeDocumentHtml('<p><span style="color: red; background: url(https://x.test/a.png); font-size: 14px; font-family: x;y">Hi</span></p>');
+    expect(out).not.toMatch(/url\(|background|14px|red/);
+  });
+});
+

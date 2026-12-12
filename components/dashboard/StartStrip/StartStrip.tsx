@@ -1,52 +1,62 @@
 "use client";
 
-import { DOC_TEMPLATES, type DocTemplate } from "@/config";
-import { PageThumbnail } from "@/components/ui";
+import Link from "next/link";
+import { FEATURED_TEMPLATES, type DocTemplate } from "@/config";
+import { BlankPageIcon, TemplateTile } from "@/components/templates";
+import { Glyph, Menu } from "@/components/ui";
 
 interface Props {
   busy: boolean;
-  importing: boolean;
   onCreate: (template?: DocTemplate) => void;
-  onImportClick: () => void;
+  /** Hides the strip; it comes back from Settings. */
+  onHide: () => void;
+  /** Opens the template gallery in place. */
+  onOpenGallery: () => void;
 }
 
-const tile = "group flex w-[132px] shrink-0 flex-col gap-1.5 text-left disabled:opacity-60";
-const page = "h-[170px] w-[132px] overflow-hidden rounded border border-line bg-sheet transition group-hover:border-accent group-focus-visible:border-accent";
-
-/** "Start a new document": blank page, file import and starter templates. The actual file
- * input lives once in the parent Dashboard, shared with the File menu's import action. */
-export function StartStrip({ busy, importing, onCreate, onImportClick }: Props) {
+/** "Start a new document": a blank page and the featured templates, with a link to the full
+ * template gallery and a menu to hide the strip, laid out like a word processor's home screen. */
+export function StartStrip({ busy, onCreate, onHide, onOpenGallery }: Props) {
   return (
-    <section id="templates" aria-label="Start a new document" className="scroll-mt-16 bg-[#f1f3f4]">
-      <div className="mx-auto max-w-[1100px] px-4 py-5 sm:px-6">
-        <h2 className="mb-3 text-base text-ink">Start a new document</h2>
-        <div className="flex gap-4 overflow-x-auto pb-1">
-          <button type="button" className={tile} onClick={() => onCreate()} disabled={busy}>
-            <span className={`${page} grid place-items-center`}>
-              <svg width="44" height="44" viewBox="0 0 40 40" aria-hidden="true">
-                <path d="M20 6v28M6 20h28" stroke="#0b57d0" strokeWidth="3.5" strokeLinecap="round" />
-              </svg>
-            </span>
-            <span className="text-sm font-medium">Blank document</span>
-          </button>
-          {DOC_TEMPLATES.map((t) => (
-            <button key={t.id} type="button" className={tile} onClick={() => onCreate(t)} disabled={busy} aria-label={`New document from template: ${t.name}`}>
-              <span className={page}>
-                <PageThumbnail html={t.html} />
-              </span>
-              <span className="text-sm font-medium">{t.name}</span>
-              <span className="-mt-1.5 text-xs text-muted">{t.variant}</span>
-            </button>
+    <section id="templates" aria-label="Start a new document" className="scroll-mt-16 bg-strip">
+      <div className="mx-auto max-w-home px-4 pb-6 sm:px-6 lg:px-0">
+        <div className="flex h-14 items-center justify-between gap-2 sm:h-16">
+          <h2 className="truncate pl-2 text-base text-ink">Start a new document</h2>
+          <div className="flex shrink-0 items-center">
+            <Link
+              href="/?gallery=1"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey) return; // still opens in a new tab
+                e.preventDefault();
+                onOpenGallery();
+              }}
+              className="flex h-9 items-center gap-1 whitespace-nowrap rounded pl-3 pr-1.5 text-sm font-medium text-ink hover:bg-black/5"
+            >
+              Template gallery
+              <Glyph name="unfoldMore" size={20} className="text-ink-soft" />
+            </Link>
+            <span className="mx-1 h-7 w-px bg-line sm:mx-2" aria-hidden="true" />
+            <Menu
+              label="More template options"
+              below
+              trigger={<Glyph name="moreVert" />}
+              actions={[{ id: "hide", label: "Hide templates", icon: <Glyph name="visibilityOff" size={18} />, onSelect: onHide }]}
+            />
+          </div>
+        </div>
+        <div className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:gap-[1.1875rem] sm:px-0">
+          <TemplateTile name="Blank document" icon={<BlankPageIcon />} disabled={busy} onClick={() => onCreate()} />
+          {FEATURED_TEMPLATES.map((t) => (
+            <TemplateTile
+              key={t.id}
+              name={t.name}
+              variant={t.variant}
+              html={t.html}
+              ariaLabel={`New document from template: ${t.name}`}
+              disabled={busy}
+              onClick={() => onCreate(t)}
+            />
           ))}
-          <button type="button" className={tile} onClick={onImportClick} disabled={importing}>
-            <span className={`${page} grid place-items-center`}>
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0b57d0" strokeWidth="1.6" aria-hidden="true">
-                <path d="M12 15V4m0 0-4 4m4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-            <span className="text-sm font-medium">{importing ? "Importing..." : "Import a file"}</span>
-            <span className="-mt-1.5 text-xs text-muted">.txt, .md or .docx</span>
-          </button>
         </div>
       </div>
     </section>

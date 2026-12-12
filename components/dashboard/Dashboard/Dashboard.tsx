@@ -5,10 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { DocLists, DocSummary, User } from "@/types";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { ACCEPTED_FILE_INPUT, DEFAULT_DOC_TITLE, PREFS_CHANGED_EVENT, SUPPORTED_IMPORT_LABEL, type DocTemplate } from "@/config";
-import { readPrefs, writePrefs } from "@/lib/prefs";
+import { readPrefs, rememberTemplate, writePrefs } from "@/lib/prefs";
 import { AppHeader } from "@/components/layout";
-import { Alert, Button, ConfirmDialog, EmptyState, ShortcutsDialog, useToast } from "@/components/ui";
-import { DashboardMenu, buildDashboardMenus } from "../DashboardMenu";
+import { TemplateGallery } from "@/components/templates";
+import { Alert, Button, ConfirmDialog, EmptyState, useToast } from "@/components/ui";
 import { DashboardToolbar, type DocFilter, type DocSort, type DocView } from "../DashboardToolbar";
 import { DocumentGrid, DocumentGridSkeleton } from "../DocumentGrid";
 import { RenameDialog } from "../RenameDialog";
@@ -31,6 +31,13 @@ export function Dashboard({ user }: { user: User }) {
   // only rewrites the address: the lists are already in the browser, so no server request is needed.
   const filter = toFilter(params.get("filter"));
   const setFilter = (f: DocFilter) => window.history.replaceState(null, "", f === "all" ? "/" : `/?filter=${f}`);
+  // The template gallery opens in place, like a word processor's; the address keeps the back button working.
+  const gallery = params.get("gallery") === "1";
+  const openGallery = () => {
+    window.history.pushState(null, "", "/?gallery=1");
+    window.scrollTo(0, 0);
+  };
+  const closeGallery = () => window.history.pushState(null, "", "/");
   const [query, setQuery] = useState("");
   const [sort, setSortState] = useState<DocSort>("modified");
   const [view, setViewState] = useState<DocView>("grid");
@@ -40,7 +47,7 @@ export function Dashboard({ user }: { user: User }) {
   const [renameBusy, setRenameBusy] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(true);
   const importInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -61,6 +68,7 @@ export function Dashboard({ user }: { user: User }) {
       const p = readPrefs();
       setViewState(p.view);
       setSortState(p.sort);
+      setShowTemplates(p.showTemplates);
     };
     apply();
     window.addEventListener(PREFS_CHANGED_EVENT, apply);
@@ -76,11 +84,6 @@ export function Dashboard({ user }: { user: User }) {
   };
 
   const docs = useMemo(() => (lists ? selectDocuments(lists, filter, query, sort) : []), [lists, filter, query, sort]);
-  const counts = {
-    all: (lists?.owned.length ?? 0) + (lists?.shared.length ?? 0),
-    owned: lists?.owned.length ?? 0,
-    shared: lists?.shared.length ?? 0,
-  };
 
   async function createDoc(template?: DocTemplate) {
     setCreating(true);
@@ -90,6 +93,7 @@ export function Dashboard({ user }: { user: User }) {
         title: template?.title ?? DEFAULT_DOC_TITLE,
         content: template?.html ?? "",
       });
+      if (template) rememberTemplate(template.id);
       router.push(`/docs/${id}`);
     } catch (e) {
       setError(errorMessage(e));
@@ -160,23 +164,6 @@ export function Dashboard({ user }: { user: User }) {
     },
   };
 
-  const menus = useMemo(
-    () =>
-      buildDashboardMenus({
-        view,
-        sort,
-        actions: {
-          newDocument: () => createDoc(),
-          importFile: () => importInput.current?.click(),
-          setView,
-          setSort,
-          shortcuts: () => setShowShortcuts(true),
-        },
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- createDoc/setView/setSort are stable enough for menu rebuilds
-    [view, sort],
-  );
-
   const empty = query.trim() ? (
     <EmptyState title="No matches" body={`Nothing matches "${query}". Try another word.`} />
   ) : filter === "shared" ? (
@@ -193,6 +180,8 @@ export function Dashboard({ user }: { user: User }) {
     />
   );
 
+  if (gallery) return <TemplateGallery onBack={closeGallery} />;
+
   return (
     <div className="relative min-h-screen" {...dropHandlers}>
       {dragging && (
@@ -206,7 +195,6 @@ export function Dashboard({ user }: { user: User }) {
       <AppHeader user={user}>
         <SearchBar value={query} onChange={setQuery} />
       </AppHeader>
-      <DashboardMenu menus={menus} />
       <input
         ref={importInput}
         type="file"
@@ -220,9 +208,9 @@ export function Dashboard({ user }: { user: User }) {
       />
 
       <h1 className="sr-only">Documents</h1>
-      <StartStrip busy={creating} importing={uploading} onCreate={createDoc} onImportClick={() => importInput.current?.click()} />
+      {showTemplates && <StartStrip busy={creating} onCreate={createDoc} onHide={() => writePrefs({ showTemplates: false })} onOpenGallery={openGallery} />}
 
-      <div className="mx-auto max-w-[1100px] space-y-5 px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-home space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-0">
         <Alert message={error} onClose={() => setError(null)} />
         {!lists ? (
           !error && <DocumentGridSkeleton />
@@ -235,7 +223,8 @@ export function Dashboard({ user }: { user: User }) {
               onView={setView}
               sort={sort}
               onSort={setSort}
-              counts={counts}
+              onOpenFile={() => importInput.current?.click()}
+              opening={uploading}
             />
             <DocumentGrid docs={docs} view={view} empty={empty} onDelete={setPendingDelete} onRename={setRenaming} />
             <p className="pt-2 text-xs text-muted">
@@ -266,7 +255,6 @@ export function Dashboard({ user }: { user: User }) {
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
       />
-      <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
     </div>
   );
 }

@@ -14,11 +14,11 @@ function Choice<T extends string>({ name, label, value, options, onChange }: {
   return (
     <fieldset className="py-3">
       <legend className="text-sm font-medium text-ink">{label}</legend>
-      <div className="mt-2 flex gap-2">
+      <div className="mt-2 flex flex-wrap gap-2">
         {options.map((o) => (
           <label
             key={o.value}
-            className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm ${value === o.value ? "border-accent bg-accent-soft text-accent-strong" : "border-line text-ink-soft hover:bg-black/5"}`}
+            className={`cursor-pointer rounded-full border px-4 py-2 text-sm sm:py-1.5 ${value === o.value ? "border-accent bg-accent-soft text-accent-strong" : "border-line text-ink-soft hover:bg-black/5"}`}
           >
             <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
             {o.label}
@@ -48,11 +48,11 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="settings-title" onMouseDown={(e) => e.stopPropagation()} className="animate-dialog-in w-full max-w-md rounded-2xl bg-sheet p-6 shadow-xl">
+    <div className="modal" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="settings-title" onMouseDown={(e) => e.stopPropagation()} className="modal-panel max-w-md">
         <div className="flex items-center justify-between">
           <h2 id="settings-title" className="text-lg">Settings</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full hover:bg-black/5">
+          <button type="button" onClick={onClose} aria-label="Close" className="icon-btn h-8 w-8">
             <Icon name="x" size={18} />
           </button>
         </div>
@@ -70,6 +70,13 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
             value={prefs.sort}
             options={[{ value: "modified", label: "Last modified" }, { value: "title", label: "Title A to Z" }]}
             onChange={(sort) => update({ sort })}
+          />
+          <Choice
+            name="templates"
+            label="Templates on the home screen"
+            value={prefs.showTemplates ? "show" : "hide"}
+            options={[{ value: "show", label: "Show" }, { value: "hide", label: "Hide" }]}
+            onChange={(v) => update({ showTemplates: v === "show" })}
           />
         </div>
         <p className="mt-2 text-xs text-muted">Saved in this browser. Changes apply right away.</p>

@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { Icon } from "@/components/ui";
 import { BLOCK_TYPES } from "./toolbar.config";
+import { usePopover } from "./usePopover";
 
 export function BlockTypeSelect({ editor, activeId }: { editor: Editor; activeId: string }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const { ref, open, anchor, toggle, close } = usePopover(192);
   const active = BLOCK_TYPES.find((b) => b.id === activeId) ?? BLOCK_TYPES[0];
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
 
   return (
     <div ref={ref} className="relative">
@@ -25,14 +17,19 @@ export function BlockTypeSelect({ editor, activeId }: { editor: Editor; activeId
         aria-expanded={open}
         aria-label={`Text style: ${active.label}`}
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-8 w-[124px] items-center justify-between rounded px-2 text-sm text-ink-soft hover:bg-black/5"
+        onClick={(e) => toggle(e.currentTarget)}
+        className="flex h-9 w-31 shrink-0 items-center justify-between sm:h-8 rounded px-2 text-sm text-ink-soft hover:bg-black/5"
       >
         {active.label}
         <Icon name="chevronDown" size={14} />
       </button>
       {open && (
-        <ul role="listbox" aria-label="Text style" className="animate-dialog-in absolute left-0 z-40 mt-1 w-48 rounded-lg border border-line bg-sheet p-1 shadow-lg">
+        <ul
+          role="listbox"
+          aria-label="Text style"
+          style={anchor}
+          className="fixed z-40 w-48 animate-dialog-in rounded-lg border border-line bg-sheet p-1 shadow-lg"
+        >
           {BLOCK_TYPES.map((b) => (
             <li key={b.id}>
               <button
@@ -42,9 +39,9 @@ export function BlockTypeSelect({ editor, activeId }: { editor: Editor; activeId
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   b.apply(editor);
-                  setOpen(false);
+                  close();
                 }}
-                className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left hover:bg-desk ${b.className}`}
+                className={`flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left hover:bg-desk sm:py-1.5 ${b.className}`}
               >
                 {b.label}
                 {b.id === active.id && <Icon name="check" size={14} className="text-accent" />}

@@ -24,7 +24,7 @@ interface AvatarProps {
 }
 
 export function Avatar({ name, seed, size = "md", className = "" }: AvatarProps) {
-  const dims = { sm: "h-6 w-6 text-[10px]", md: "h-8 w-8 text-xs", lg: "h-16 w-16 text-xl" }[size];
+  const dims = { sm: "h-6 w-6 text-3xs", md: "h-8 w-8 text-xs", lg: "h-16 w-16 text-xl" }[size];
   return (
     <span
       title={name}
@@ -46,7 +46,7 @@ export function AvatarStack({ people, max = 4 }: { people: { name: string; id: s
         <Avatar key={p.id} name={p.name} seed={p.id} size="sm" />
       ))}
       {extra > 0 && (
-        <span className="inline-grid h-6 w-6 place-items-center rounded-full bg-line text-[10px] font-semibold text-ink-soft ring-2 ring-sheet">
+        <span className="inline-grid h-6 w-6 place-items-center rounded-full bg-line text-3xs font-semibold text-ink-soft ring-2 ring-sheet">
           +{extra}
         </span>
       )}

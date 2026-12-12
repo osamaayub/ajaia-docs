@@ -43,5 +43,7 @@ export const SUPPORTED_IMPORT_LABEL = ".txt, .md and .docx files up to 2 MB";
 // Per-browser preferences (Settings in the main menu)
 export const PREF_VIEW_KEY = "ajaia-docs:view";
 export const PREF_SORT_KEY = "ajaia-docs:sort";
+export const PREF_TEMPLATES_KEY = "ajaia-docs:templates";
+export const RECENT_TEMPLATES_KEY = "ajaia-docs:recent-templates";
 export const PREFS_CHANGED_EVENT = "ajaia-docs:prefs-changed";
 export const REPO_URL = "https://github.com/osamaayub/ajaia-docs";

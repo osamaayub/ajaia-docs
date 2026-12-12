@@ -4,6 +4,7 @@ export * from "./Button";
 export * from "./ConfirmDialog";
 export * from "./EmptyState";
 export * from "./FileUploadButton";
+export * from "./Glyph";
 export * from "./Icon";
 export * from "./Menu";
 export * from "./PageThumbnail";

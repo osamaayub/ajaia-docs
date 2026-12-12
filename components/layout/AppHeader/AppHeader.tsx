@@ -3,7 +3,7 @@
 import { Suspense, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { User } from "@/types";
-import { ShortcutsDialog } from "@/components/ui";
+import { Glyph, ShortcutsDialog } from "@/components/ui";
 import { Logo } from "../Logo";
 import { NavDrawer } from "../NavDrawer";
 import { SettingsDialog } from "../SettingsDialog";
@@ -16,20 +16,20 @@ export function AppHeader({ user, children }: { user: User; children?: ReactNode
   const [settingsOpen, setSettingsOpen] = useState(false);
   return (
     <header className="sticky top-0 z-30 bg-sheet">
-      <div className="flex h-16 items-center gap-2 px-2 sm:gap-4 sm:px-4">
+      <div className="flex h-16 items-center gap-1 px-1 sm:gap-2 sm:px-3">
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
           aria-label="Main menu"
           aria-expanded={menuOpen}
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-black/5"
+          className="icon-btn h-12 w-12"
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z" /></svg>
+          <Glyph name="menu" />
         </button>
-        <Link href="/" aria-label="All documents" className="shrink-0 rounded">
+        <Link href="/" aria-label="All documents" className="shrink-0 rounded pr-2 lg:w-52">
           <Logo />
         </Link>
-        <div className="flex min-w-0 flex-1 justify-center">{children}</div>
+        <div className="flex min-w-0 flex-1 justify-center lg:justify-start">{children}</div>
         <UserMenu user={user} />
       </div>
       <Suspense fallback={null}>
