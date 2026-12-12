@@ -101,12 +101,13 @@ app/                          Pages and API routes (Next.js App Router)
   api/documents/[id]/shares/  Share, change access, remove access
   api/import/                 File upload and conversion
   api/session/                Mock sign-in and sign-out
+  api/health/                 Health check (app and database)
 config/                       App-wide constants (limits, file types, cookie, autosave delay)
 types/                        Shared TypeScript types
 components/
   ui/                         Reusable building blocks
     Button/  Avatar/  RoleBadge/  Alert/  Toast/  ConfirmDialog/
-    EmptyState/  Skeleton/  FileUploadButton/
+    EmptyState/  Skeleton/  FileUploadButton/  Icon/
   editor/                     Document editing screen
     DocEditor/  EditorToolbar/ (config-driven)  TitleInput/
     SaveIndicator/  SharePanel/  ExportMenu/  WordCount/
@@ -120,6 +121,7 @@ lib/                          Shared by client and server (no secrets, no databa
   users/                      Seeded demo users
   api-client/                 Typed fetch wrapper and the endpoint map
   export/                     Markdown and HTML export
+  sanitize/                   HTML allow-list applied on save and import
   format/                     Date formatting
 server/                       Server-only code (guarded with "server-only")
   db/                         pool.ts, schema.ts (auto setup), client.ts
