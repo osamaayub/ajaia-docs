@@ -4,6 +4,7 @@ import { can, resolveRole, type Action, type ShareRole } from "@/lib/access";
 import { documentIdSchema } from "@/lib/validation";
 import { HttpError } from "@/server/http";
 import type { DocDetail, DocLists } from "@/types";
+import { sanitizeDocumentHtml } from "@/lib/sanitize";
 import * as repo from "./documents.repository";
 
 function parseId(id: string): string {
@@ -36,7 +37,7 @@ export async function listDocuments(userId: string): Promise<DocLists> {
 }
 
 export function createDocument(userId: string, title: string, content: string) {
-  return repo.insertDocument(userId, title, content);
+  return repo.insertDocument(userId, title, sanitizeDocumentHtml(content));
 }
 
 export async function updateDocument(rawId: string, userId: string, patch: { title?: string; content?: string }) {
@@ -47,7 +48,10 @@ export async function updateDocument(rawId: string, userId: string, patch: { tit
   if (patch.title !== undefined && !can(doc.role, "rename")) {
     throw new HttpError(403, "You cannot rename this document");
   }
-  return repo.updateDocumentRow(doc.id, patch);
+  return repo.updateDocumentRow(doc.id, {
+    title: patch.title,
+    content: patch.content === undefined ? undefined : sanitizeDocumentHtml(patch.content),
+  });
 }
 
 export async function deleteDocument(rawId: string, userId: string) {

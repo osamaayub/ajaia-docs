@@ -2,6 +2,7 @@ import { authedRoute, ok } from "@/server/route";
 import { HttpError } from "@/server/http";
 import { fileToHtml, MAX_UPLOAD_BYTES, titleFromFilename } from "@/server/importers";
 import { createDocument } from "@/server/documents";
+import { sanitizeDocumentHtml } from "@/lib/sanitize";
 
 export const runtime = "nodejs";
 
@@ -21,7 +22,7 @@ export const POST = authedRoute(async ({ req, user }) => {
   if (file.size === 0) throw new HttpError(400, "The file is empty");
   if (file.size > MAX_UPLOAD_BYTES) throw new HttpError(400, "File is too large. The limit is 2 MB.");
 
-  const html = await fileToHtml(file.name, Buffer.from(await file.arrayBuffer()));
+  const html = sanitizeDocumentHtml(await fileToHtml(file.name, Buffer.from(await file.arrayBuffer())));
   if (mode === "convert") return ok({ html });
 
   const id = await createDocument(user.id, titleFromFilename(file.name), html);
