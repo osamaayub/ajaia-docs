@@ -78,39 +78,38 @@ Every module and component is a folder with an `index.ts` barrel, so imports sta
 `import { Button, RoleBadge } from "@/components/ui"`, `import { can } from "@/lib/access"`.
 
 ```
-src/
-  app/                          Pages and API routes (Next.js App Router)
-    api/documents/              List, create, read, update, delete
-    api/documents/[id]/shares/  Share, change access, remove access
-    api/import/                 File upload and conversion
-    api/session/                Mock sign-in and sign-out
-  config/                       App-wide constants (limits, file types, cookie, autosave delay)
-  types/                        Shared TypeScript types
-  components/
-    ui/                         Reusable building blocks
-      Button/  Avatar/  RoleBadge/  Alert/  Toast/  ConfirmDialog/
-      EmptyState/  Skeleton/  FileUploadButton/
-    editor/                     Document editing screen
-      DocEditor/  EditorToolbar/ (config-driven)  TitleInput/
-      SaveIndicator/  SharePanel/  ExportMenu/  WordCount/
-    dashboard/                  Dashboard/  StartStrip/  DashboardToolbar/  DocumentGrid/  DocumentCard/
-    layout/                     AppHeader/  Logo/  UserMenu/
-  hooks/
-    useAutosave/                Debounced, ordered autosave with retry
-  lib/                          Shared by client and server (no secrets, no database)
-    access/                     Pure permission rules (owner, editor, viewer)
-    validation/                 Zod schemas
-    users/                      Seeded demo users
-    api-client/                 Typed fetch wrapper and the endpoint map
-    export/                     Markdown and HTML export
-    format/                     Date formatting
-  server/                       Server-only code (guarded with "server-only")
-    db/                         pool.ts, schema.ts (auto setup), client.ts
-    documents/                  documents.repository.ts (SQL) and documents.service.ts (permission checks)
-    importers/                  converters.ts (txt, md, docx) and importers.ts (validation, routing)
-    route/                      authedRoute() wrapper: auth plus consistent JSON errors
-    session/                    Cookie session
-    http/                       HttpError and error responses
+app/                          Pages and API routes (Next.js App Router)
+  api/documents/              List, create, read, update, delete
+  api/documents/[id]/shares/  Share, change access, remove access
+  api/import/                 File upload and conversion
+  api/session/                Mock sign-in and sign-out
+config/                       App-wide constants (limits, file types, cookie, autosave delay)
+types/                        Shared TypeScript types
+components/
+  ui/                         Reusable building blocks
+    Button/  Avatar/  RoleBadge/  Alert/  Toast/  ConfirmDialog/
+    EmptyState/  Skeleton/  FileUploadButton/
+  editor/                     Document editing screen
+    DocEditor/  EditorToolbar/ (config-driven)  TitleInput/
+    SaveIndicator/  SharePanel/  ExportMenu/  WordCount/
+  dashboard/                  Dashboard/  StartStrip/  DashboardToolbar/  DocumentGrid/  DocumentCard/
+  layout/                     AppHeader/  Logo/  UserMenu/
+hooks/
+  useAutosave/                Debounced, ordered autosave with retry
+lib/                          Shared by client and server (no secrets, no database)
+  access/                     Pure permission rules (owner, editor, viewer)
+  validation/                 Zod schemas
+  users/                      Seeded demo users
+  api-client/                 Typed fetch wrapper and the endpoint map
+  export/                     Markdown and HTML export
+  format/                     Date formatting
+server/                       Server-only code (guarded with "server-only")
+  db/                         pool.ts, schema.ts (auto setup), client.ts
+  documents/                  documents.repository.ts (SQL) and documents.service.ts (permission checks)
+  importers/                  converters.ts (txt, md, docx) and importers.ts (validation, routing)
+  route/                      authedRoute() wrapper: auth plus consistent JSON errors
+  session/                    Cookie session
+  http/                       HttpError and error responses
 tests/                          Vitest tests
 samples/                        Files to try the import feature
 screenshots/                    App screenshots

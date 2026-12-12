@@ -9,7 +9,7 @@
 
 | Item | Location |
 | --- | --- |
-| Source code | `src/`, `tests/`, config files |
+| Source code | `app/`, `components/`, `lib/`, `server/`, `hooks/`, `config/`, `types/`, `tests/` |
 | Setup and run instructions | `README.md` |
 | Architecture note | `ARCHITECTURE.md` |
 | AI workflow note | `AI_WORKFLOW.md` |

@@ -29,9 +29,9 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
 
 ## Access control
 
-- All permission logic is in one pure module, `src/lib/access`: `resolveRole()` decides owner, editor, viewer or none, and `can(role, action)` decides what each role may do.
+- All permission logic is in one pure module, `lib/access`: `resolveRole()` decides owner, editor, viewer or none, and `can(role, action)` decides what each role may do.
 - Owner: view, edit, rename, share, delete. Editor: view, edit, rename. Viewer: view only.
-- Every data function in `src/server/documents` loads the document, resolves the role and checks it before doing anything. The UI hides controls too, but the server is the source of truth.
+- Every data function in `server/documents` loads the document, resolves the role and checks it before doing anything. The UI hides controls too, but the server is the source of truth.
 - A user with no access gets **404, not 403**, so they cannot discover which documents exist.
 
 ## Key decisions and tradeoffs
