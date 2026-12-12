@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type { Editor } from "@tiptap/react";
 import type { Role } from "@/types";
-import { Icon } from "@/components/ui";
+import { Icon, ROLE_LABELS } from "@/components/ui";
 
 interface Props {
   editor: Editor;
@@ -13,8 +13,6 @@ interface Props {
   updatedAt: string;
   onClose: () => void;
 }
-
-const ACCESS: Record<Role, string> = { owner: "Owner", editor: "Can edit", viewer: "Can view" };
 
 /** File > Details: who owns the document, your access, when it changed and how long it is. */
 export function DetailsDialog({ editor, title, ownerName, role, updatedAt, onClose }: Props) {
@@ -28,7 +26,7 @@ export function DetailsDialog({ editor, title, ownerName, role, updatedAt, onClo
   const rows: [string, string][] = [
     ["Title", title],
     ["Owner", ownerName],
-    ["Your access", ACCESS[role]],
+    ["Your access", ROLE_LABELS[role]],
     ["Last modified when opened", new Date(updatedAt).toLocaleString()],
     ["Words", String(text.trim() ? text.trim().split(/\s+/).length : 0)],
     ["Characters", String(text.length)],

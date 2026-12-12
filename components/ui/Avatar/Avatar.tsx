@@ -1,7 +1,8 @@
 // Initials avatar with a stable colour per user.
 const COLORS = ["#1e8e3e", "#1a73e8", "#a142f4", "#d93025", "#e37400", "#12b5cb"];
 
-function colorFor(seed: string) {
+/** A stable colour per person, also used for their cursor. */
+export function colorFor(seed: string) {
   let h = 0;
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return COLORS[h % COLORS.length];

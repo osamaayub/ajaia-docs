@@ -24,7 +24,13 @@ export function markdownToHtml(md: string): string {
   return marked.parse(md, { async: false }) as string;
 }
 
-export async function docxToHtml(data: Buffer): Promise<string> {
-  const result = await mammoth.convertToHtml({ buffer: data });
+/** Stores a picture found in a file and returns its address, or null to leave it out. */
+export type StoreImage = (data: Buffer) => Promise<string | null>;
+
+export async function docxToHtml(data: Buffer, storeImage?: StoreImage): Promise<string> {
+  const convertImage = mammoth.images.imgElement(async (image) => ({
+    src: (storeImage && (await storeImage(Buffer.from(await image.readAsBase64String(), "base64")))) || "",
+  }));
+  const result = await mammoth.convertToHtml({ buffer: data }, { convertImage });
   return result.value || "<p></p>";
 }

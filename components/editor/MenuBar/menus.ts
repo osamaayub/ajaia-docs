@@ -20,9 +20,13 @@ export interface Menu {
   items: MenuEntry[];
 }
 
+export type EditorMode = "editing" | "suggesting" | "viewing";
+
 export interface MenuContext {
   canEdit: boolean;
   isOwner: boolean;
+  canComment?: boolean;
+  mode?: EditorMode;
   actions: {
     newDocument: () => void;
     newFromTemplate: (template: DocTemplate) => void;
@@ -35,6 +39,14 @@ export interface MenuContext {
     share: () => void;
     exportMarkdown: () => void;
     exportHtml: () => void;
+    exportPdf: () => void;
+    exportDocx: () => void;
+    comment: () => void;
+    showReview: () => void;
+    versionHistory: () => void;
+    setMode: (mode: EditorMode) => void;
+    insertImage: () => void;
+    insertTable: () => void;
     deleteDocument: () => void;
     undo: () => void;
     redo: () => void;
@@ -62,8 +74,11 @@ export interface MenuContext {
   zoom?: number;
 }
 
-export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = false, zoom = 100 }: MenuContext): Menu[] {
-  const ro = !canEdit;
+export function buildMenus(context: MenuContext): Menu[] {
+  const { canEdit, isOwner, actions: a, outlineVisible = false, zoom = 100, canComment = context.canEdit, mode = "editing" } = context;
+  // Formatting and inserting need Editing mode: suggestions track text only.
+  const ro = !canEdit || mode !== "editing";
+  const noUndo = !canEdit || mode === "viewing";
   const noop = () => {};
   const file: MenuEntry[] = [
     {
@@ -86,13 +101,15 @@ export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = fals
       label: "Download",
       onSelect: noop,
       submenu: [
+        { id: "export-pdf", label: "PDF (.pdf)", onSelect: a.exportPdf },
+        { id: "export-docx", label: "Microsoft Word (.docx)", onSelect: a.exportDocx },
         { id: "export-md", label: "Markdown (.md)", onSelect: a.exportMarkdown },
         { id: "export-html", label: "Web page (.html)", onSelect: a.exportHtml },
-        { id: "export-pdf", label: "PDF (through the print dialog)", onSelect: a.print },
       ],
     },
     "separator",
-    { id: "rename", label: "Rename", disabled: ro, onSelect: a.rename },
+    { id: "history", label: "Version history", shortcut: "Ctrl+Alt+Shift+H", disabled: !canEdit, onSelect: a.versionHistory },
+    { id: "rename", label: "Rename", disabled: !canEdit, onSelect: a.rename },
   ];
   if (isOwner) file.push({ id: "delete", label: "Move to trash", onSelect: a.deleteDocument });
   file.push(
@@ -107,8 +124,8 @@ export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = fals
       id: "edit",
       label: "Edit",
       items: [
-        { id: "undo", label: "Undo", shortcut: "Ctrl+Z", disabled: ro, onSelect: a.undo },
-        { id: "redo", label: "Redo", shortcut: "Ctrl+Shift+Z", disabled: ro, onSelect: a.redo },
+        { id: "undo", label: "Undo", shortcut: "Ctrl+Z", disabled: noUndo, onSelect: a.undo },
+        { id: "redo", label: "Redo", shortcut: "Ctrl+Shift+Z", disabled: noUndo, onSelect: a.redo },
         "separator",
         { id: "select-all", label: "Select all", shortcut: "Ctrl+A", onSelect: a.selectAll },
       ],
@@ -118,6 +135,11 @@ export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = fals
       label: "View",
       items: [
         { id: "outline", label: outlineVisible ? "Hide document tabs" : "Show document tabs", shortcut: "Ctrl+Alt+H", checked: outlineVisible, onSelect: a.toggleOutline },
+        { id: "review", label: "Comments and suggestions", onSelect: a.showReview },
+        "separator",
+        { id: "mode-editing", label: "Editing mode", checked: canEdit && mode === "editing", disabled: !canEdit, onSelect: () => a.setMode("editing") },
+        { id: "mode-suggesting", label: "Suggesting mode", checked: canEdit && mode === "suggesting", disabled: !canEdit, onSelect: () => a.setMode("suggesting") },
+        { id: "mode-viewing", label: "Viewing mode", checked: !canEdit || mode === "viewing", onSelect: () => a.setMode("viewing") },
         "separator",
         { id: "zoom-100", label: "Zoom 100%", checked: zoom === 100, onSelect: () => a.zoom(100) },
         { id: "zoom-125", label: "Zoom 125%", checked: zoom === 125, onSelect: () => a.zoom(125) },
@@ -128,6 +150,9 @@ export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = fals
       id: "insert",
       label: "Insert",
       items: [
+        { id: "comment", label: "Comment", shortcut: "Ctrl+Alt+M", disabled: !canComment, onSelect: a.comment },
+        { id: "image", label: "Image from your computer", disabled: ro, onSelect: a.insertImage },
+        { id: "table", label: "Table", disabled: ro, onSelect: a.insertTable },
         { id: "link", label: "Link", shortcut: "Ctrl+K", disabled: ro, onSelect: a.link },
         { id: "checklist", label: "Checklist", shortcut: "Ctrl+Shift+9", disabled: ro, onSelect: a.checklist },
         { id: "insert-file", label: "Content from a file (.txt, .md, .docx)", disabled: ro, onSelect: a.insertFile },

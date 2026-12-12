@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { User } from "@/lib/users";
 import { errorResponse, readJson } from "@/server/http";
 import { requireUser } from "@/server/session";
+import { bucketFor, enforceRateLimit } from "@/server/ratelimit";
 
 type Params = Record<string, string>;
 
@@ -25,11 +26,16 @@ export function route<P extends Params = Params>(
   };
 }
 
-/** Same as route(), but requires a signed-in user and passes it to the handler. */
+/** Same as route(), but requires a signed-in user, limits how fast they can write, and passes them on. */
 export function authedRoute<P extends Params = Params>(
   fn: (args: HandlerArgs<P> & { user: User }) => Promise<Response>,
 ) {
-  return route<P>(async (args) => fn({ ...args, user: await requireUser() }));
+  return route<P>(async (args) => {
+    const user = await requireUser();
+    const bucket = bucketFor(args.req.method, new URL(args.req.url).pathname);
+    if (bucket) await enforceRateLimit(user.id, bucket);
+    return fn({ ...args, user });
+  });
 }
 
 export const ok = <T>(data: T, status = 200) => NextResponse.json(data, { status });

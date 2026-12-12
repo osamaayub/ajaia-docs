@@ -1,40 +1,48 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
-import type { DocDetail, ShareInfo, User } from "@/types";
-import { ACCEPTED_FILE_INPUT, DEFAULT_DOC_TITLE, MAX_TITLE_LENGTH } from "@/config";
+import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import { ySyncPluginKey } from "@tiptap/y-tiptap";
+import type { CommentInfo, ShareInfo, User } from "@/types";
+import { ACCEPTED_FILE_INPUT, ACCEPTED_IMAGE_INPUT, DEFAULT_DOC_TITLE, MAX_QUOTE_LENGTH, MAX_TITLE_LENGTH } from "@/config";
 import { DOC_TEMPLATES } from "@/config/templates";
 import { can } from "@/lib/access";
-import { api, endpoints, errorMessage } from "@/lib/api-client";
-import { downloadText, htmlToMarkdown, safeFilename, toHtmlDocument } from "@/lib/export";
+import { api, ApiError, endpoints, errorMessage } from "@/lib/api-client";
+import { quoteOf } from "@/lib/comments";
+import { downloadDocx, downloadPdf, downloadText, htmlToMarkdown, loadPictures, safeFilename, toHtmlDocument } from "@/lib/export";
+import { listSuggestions, resolveSuggestions, withoutSuggestions } from "@/lib/suggestions";
 import { useAutosave } from "@/hooks";
 import { AppHeader, UserMenu } from "@/components/layout";
-import { Alert, AvatarStack, ConfirmDialog, Icon, RoleBadge, ShortcutsDialog, Skeleton, useToast } from "@/components/ui";
+import { Alert, AvatarStack, colorFor, ConfirmDialog, Icon, RoleBadge, ShortcutsDialog, Skeleton, useToast } from "@/components/ui";
 import { DetailsDialog } from "../DetailsDialog";
 import { DocumentOutline } from "../DocumentOutline";
 import { EditorHeader } from "../EditorHeader";
-import { createExtensions } from "../extensions";
+import { commentKey, createExtensions } from "../extensions";
 import { LinkDialog } from "../LinkDialog";
 import { EditorToolbar } from "../EditorToolbar";
-import { MenuBar, buildMenus } from "../MenuBar";
+import { MenuBar, buildMenus, type EditorMode } from "../MenuBar";
 import { OpenDialog } from "../OpenDialog";
 import { SaveIndicator } from "../SaveIndicator";
 import { SharePanel } from "../SharePanel";
-
+import { PresenceBar } from "../PresenceBar";
+import { ReviewPanel, type Draft } from "../ReviewPanel";
+import { TableControls } from "../TableControls";
 import { TitleInput } from "../TitleInput";
+import { useDocumentSession, type DocumentSession } from "../useDocumentSession";
+import { VersionHistory } from "../VersionHistory";
 import { WordCount } from "../WordCount";
 
-/** Loads the document, then hands it to the editor workspace. */
-export function DocEditor({ id, user }: { id: string; user: User }) {
-  const [doc, setDoc] = useState<DocDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+const MODES: { value: EditorMode; label: string }[] = [
+  { value: "editing", label: "Editing" },
+  { value: "suggesting", label: "Suggesting" },
+  { value: "viewing", label: "Viewing" },
+];
 
-  useEffect(() => {
-    api.get<DocDetail>(endpoints.document(id)).then(setDoc, (e) => setError(errorMessage(e)));
-  }, [id]);
+/** Loads the document and its shared editing state, then hands them to the editor workspace. */
+export function DocEditor({ id, user }: { id: string; user: User }) {
+  const { session, error, reload } = useDocumentSession(id);
 
   if (error) {
     return (
@@ -50,7 +58,7 @@ export function DocEditor({ id, user }: { id: string; user: User }) {
       </>
     );
   }
-  if (!doc) {
+  if (!session) {
     return (
       <div className="min-h-screen bg-desk">
         <div className="flex h-16 items-center gap-3 px-4">
@@ -69,14 +77,20 @@ export function DocEditor({ id, user }: { id: string; user: User }) {
       </div>
     );
   }
-  return <EditorWorkspace doc={doc} user={user} />;
+  // The key rebuilds the editor after a reload (restore, or a change of access).
+  return <EditorWorkspace key={session.key} session={session} user={user} onReload={reload} />;
 }
 
-function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
+function EditorWorkspace({ session, user, onReload }: { session: DocumentSession; user: User; onReload: () => void }) {
+  const { doc, provider } = session;
   const router = useRouter();
   const toast = useToast();
   const canEdit = can(doc.role, "edit");
+  const canComment = can(doc.role, "comment");
   const isOwner = doc.role === "owner";
+  // A reader of a document nobody has edited yet has no shared state: they see the saved copy.
+  const [collaborative] = useState(() => provider.hasSharedState);
+  const status = useSyncExternalStore(provider.subscribe, () => provider.status, () => provider.status);
   const [shares, setShares] = useState<ShareInfo[]>(doc.shares);
   const [showShare, setShowShare] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -89,50 +103,195 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [showOpen, setShowOpen] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [mode, setMode] = useState<EditorMode>("editing");
+  const [showReview, setShowReview] = useState(false);
+  const [comments, setComments] = useState<CommentInfo[]>([]);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [activeComment, setActiveComment] = useState<string | null>(null);
+  const editable = canEdit && mode !== "viewing";
   // A blank document opens with the cursor on the page, ready for typing.
   const startsBlank = doc.content === "" || doc.content === "<p></p>";
   const titleRef = useRef<HTMLInputElement>(null);
   const insertInput = useRef<HTMLInputElement>(null);
   const importInput = useRef<HTMLInputElement>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
 
-  const lastSavedHtml = useRef<string | null>(null);
-  const latestHtml = useRef<string | null>(null);
-  const dirty = useRef(false);
-  const saveContent = useCallback((content: string) =>
-      api.patch(endpoints.document(doc.id), { content }).then((r) => {
-        lastSavedHtml.current = content;
-        if (content === latestHtml.current) dirty.current = false;
-        return r;
-      }), [doc.id]);
+  const editorRef = useRef<Editor | null>(null);
+  const mounted = useRef(true);
+  const modeRef = useRef(mode);
+  const insertImageRef = useRef<(file: File) => void>(() => {});
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const saveContent = useCallback(
+    async (scheduled: string) => {
+      // Send our own changes first, so the saved copy and the shared state agree.
+      await provider.flush();
+      const current = editorRef.current;
+      const content = current && !current.isDestroyed ? current.getHTML() : scheduled;
+      try {
+        await api.patch(endpoints.document(doc.id), { content, epoch: provider.epoch, syncCursor: provider.cursor });
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.status !== 409) throw e;
+        if (mounted.current) onReload(); // the document was restored meanwhile
+      }
+    },
+    [doc.id, provider, onReload],
+  );
   const autosave = useAutosave(saveContent);
 
+  /** Pasted or dropped pictures are uploaded; returns false when there are none. */
+  function takeImages(files: FileList | undefined) {
+    const images = [...(files ?? [])].filter((f) => f.type.startsWith("image/"));
+    if (!images.length || !canEdit) return false;
+    if (modeRef.current !== "editing") toast("Switch to Editing mode to add pictures", "info");
+    else images.forEach((f) => insertImageRef.current(f));
+    return true;
+  }
+
   const editor = useEditor({
-    extensions: createExtensions(canEdit),
-    content: doc.content,
+    extensions: createExtensions(canEdit, collaborative ? { provider, user: { name: user.name, color: colorFor(user.id) } } : undefined),
+    // With a shared state the content comes from it.
+    ...(collaborative ? {} : { content: doc.content }),
     editable: canEdit,
     immediatelyRender: false,
     autofocus: canEdit && startsBlank ? "start" : false,
-    editorProps: { attributes: { class: "doc-content focus:outline-none", "aria-label": "Document content" } },
-    onCreate: ({ editor: e }) => {
-      lastSavedHtml.current = e.getHTML();
+    editorProps: {
+      attributes: { class: "doc-content focus:outline-none", "aria-label": "Document content" },
+      handlePaste: (_view, event) => takeImages(event.clipboardData?.files),
+      handleDrop: (_view, event) => {
+        const taken = takeImages(event.dataTransfer?.files);
+        if (taken) event.preventDefault();
+        return taken;
+      },
     },
-    // Only real changes are saved, so opening or clicking a document never bumps "last modified".
-    onUpdate: ({ editor: e }) => {
-      const html = e.getHTML();
-      latestHtml.current = html;
-      if (html === lastSavedHtml.current && !dirty.current) return;
-      dirty.current = true;
-      autosave.schedule(html);
+    onCreate: ({ editor: e }) => {
+      editorRef.current = e;
+    },
+    // Only this person's changes are saved, so opening a document never bumps "last modified".
+    onUpdate: ({ editor: e, transaction }) => {
+      const sync = transaction.getMeta(ySyncPluginKey);
+      if (!canEdit || (sync?.isChangeOrigin && !sync.isUndoRedoOperation)) return;
+      editorRef.current = e;
+      provider.editing = true;
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      typingTimer.current = setTimeout(() => (provider.editing = false), 4000);
+      autosave.schedule(e.getHTML());
     },
   });
 
+  // Someone created the shared state after we opened the saved copy: join it.
+  useEffect(() => {
+    if (!collaborative && status.peers.length >= 0 && provider.hasSharedState) onReload();
+  }, [collaborative, status, provider, onReload]);
+
+  useEffect(() => {
+    modeRef.current = mode;
+    if (!editor || editor.isDestroyed) return;
+    const storage = editor.storage.suggestionMode;
+    let lastNotice = 0;
+    storage.active = mode === "suggesting";
+    storage.author = { id: user.id, name: user.name };
+    storage.onBlocked = () => {
+      if (Date.now() - lastNotice < 4000) return;
+      lastNotice = Date.now();
+      toast("Suggestions cover adding, deleting and replacing text. Switch to Editing for anything else.", "info");
+    };
+    editor.setEditable(editable, false);
+  }, [editor, mode, editable, user, toast]);
+
+  useEffect(() => {
+    api.get<{ comments: CommentInfo[] }>(endpoints.comments(doc.id)).then((r) => setComments(r.comments), () => {});
+  }, [doc.id, status.commentsStamp]);
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const storage = editor.storage.commentHighlights;
+    storage.anchors = [
+      ...comments.filter((c) => !c.parentId && !c.resolved && c.quote).map((c) => ({ id: c.id, quote: c.quote!, position: c.position ?? 0 })),
+      ...(draft ? [{ id: "draft", ...draft }] : []),
+    ];
+    storage.activeId = draft ? "draft" : activeComment;
+    storage.onSelect = (id) => {
+      setActiveComment(id);
+      setShowReview(true);
+    };
+    editor.view.dispatch(editor.state.tr.setMeta(commentKey, true));
+  }, [editor, comments, draft, activeComment]);
+
   const isBlank = useEditorState({ editor, selector: ({ editor: e }) => e?.isEmpty ?? false });
+  const suggestions = useEditorState({ editor, selector: ({ editor: e }) => (e ? listSuggestions(e.state.doc) : []) }) ?? [];
+
+  const startComment = useCallback(() => {
+    if (!editor || !canComment) return;
+    // The browser's selection also works on a read-only page.
+    const selected = window.getSelection();
+    let { from, to } = editor.state.selection;
+    if (selected && !selected.isCollapsed && editor.view.dom.contains(selected.anchorNode) && editor.view.dom.contains(selected.focusNode)) {
+      const a = editor.view.posAtDOM(selected.anchorNode!, selected.anchorOffset);
+      const b = editor.view.posAtDOM(selected.focusNode!, selected.focusOffset);
+      [from, to] = a < b ? [a, b] : [b, a];
+    }
+    const quote = quoteOf(editor.state.doc, from, to).slice(0, MAX_QUOTE_LENGTH);
+    setShowReview(true);
+    if (!quote.trim()) return toast("Select the text you want to comment on", "info");
+    setDraft({ quote, position: from });
+  }, [editor, canComment, toast]);
+
+  async function changeComments(request: () => Promise<{ comments: CommentInfo[] }>) {
+    try {
+      setComments((await request()).comments);
+      return true;
+    } catch (e) {
+      toast(errorMessage(e), "error");
+      return false;
+    }
+  }
+
+  async function addComment(body: string, parentId?: string) {
+    const ok = await changeComments(() => api.post(endpoints.comments(doc.id), parentId ? { body, parentId } : { body, ...draft }));
+    if (ok && !parentId) setDraft(null);
+    return ok;
+  }
+
+  const openHistory = useCallback(async () => {
+    await autosave.flush();
+    setShowHistory(true);
+  }, [autosave]);
+
+  const insertImage = useCallback(
+    async (file: File) => {
+      try {
+        const { src } = await api.upload<{ src: string }>(endpoints.images(doc.id), file);
+        editorRef.current?.chain().focus().setImage({ src, alt: file.name }).run();
+      } catch (e) {
+        setError(errorMessage(e));
+      }
+    },
+    [doc.id],
+  );
+  useEffect(() => {
+    insertImageRef.current = insertImage;
+  }, [insertImage]);
 
   // Shortcuts that the browser would otherwise take: save, clear formatting, shortcut help.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key.toLowerCase() === "s") {
+      if (mod && e.altKey && e.code === "KeyM") {
+        e.preventDefault();
+        startComment();
+      } else if (mod && e.altKey && e.shiftKey && e.code === "KeyH") {
+        e.preventDefault();
+        if (canEdit) openHistory();
+      } else if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
         autosave.flush();
       } else if (mod && e.key.toLowerCase() === "o") {
@@ -156,16 +315,32 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [autosave, editor, canEdit]);
+  }, [autosave, editor, canEdit, startComment, openHistory]);
 
+  // Exports show the text without pending suggestions.
   const exportAs = useCallback(
-    (kind: "md" | "html") => {
+    async (kind: "md" | "html" | "pdf" | "docx") => {
       if (!editor) return;
       const name = safeFilename(title);
-      const html = editor.getHTML();
-      if (kind === "md") downloadText(`${name}.md`, `# ${title}\n\n${htmlToMarkdown(html)}`, "text/markdown");
-      else downloadText(`${name}.html`, toHtmlDocument(title, html), "text/html");
-      toast(`Downloaded ${name}.${kind}`);
+      try {
+        if (kind === "pdf") await downloadPdf(`${name}.pdf`, title, editor.getJSON());
+        else if (kind === "docx") await downloadDocx(`${name}.docx`, title, editor.getJSON());
+        else if (kind === "md") {
+          const html = withoutSuggestions(editor.getHTML()).replaceAll('src="/api/images/', `src="${window.location.origin}/api/images/`);
+          downloadText(`${name}.md`, `# ${title}\n\n${htmlToMarkdown(html)}`, "text/markdown");
+        } else {
+          // The web page carries its pictures, so it works outside the app.
+          const pictures = await loadPictures(editor.getJSON());
+          const html = withoutSuggestions(editor.getHTML()).replace(/src="(\/api\/images\/[^"]+)"/g, (all, src) =>
+            pictures.has(src) ? `src="${pictures.get(src)!.dataUrl}"` : all,
+          );
+          downloadText(`${name}.html`, toHtmlDocument(title, html), "text/html");
+        }
+        toast(`Downloaded ${name}.${kind}`);
+      } catch (e) {
+        console.error(e);
+        toast("Could not export the document", "error");
+      }
     },
     [editor, title, toast],
   );
@@ -175,14 +350,14 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
       if (!editor) return;
       setError(null);
       try {
-        const { html } = await api.upload<{ html: string }>(endpoints.importConvert, file);
+        const { html } = await api.upload<{ html: string }>(endpoints.importInto(doc.id), file);
         editor.chain().focus().insertContent(html).run();
         toast(`Inserted ${file.name}`);
       } catch (e) {
         setError(errorMessage(e));
       }
     },
-    [editor, toast],
+    [editor, toast, doc.id],
   );
 
   const uploadAsNew = useCallback(
@@ -221,6 +396,8 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
     return buildMenus({
       canEdit,
       isOwner,
+      canComment,
+      mode,
       actions: {
         newDocument: () => createInNewTab({ title: DEFAULT_DOC_TITLE }),
         newFromTemplate: (t) => createInNewTab({ title: t.title, content: t.html }),
@@ -235,6 +412,14 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
         },
         share: () => setShowShare(true),
         exportMarkdown: () => exportAs("md"),
+        exportPdf: () => exportAs("pdf"),
+        exportDocx: () => exportAs("docx"),
+        comment: startComment,
+        showReview: () => setShowReview(true),
+        versionHistory: openHistory,
+        setMode,
+        insertImage: () => imageInput.current?.click(),
+        insertTable: () => c()?.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
         exportHtml: () => exportAs("html"),
         deleteDocument: () => setConfirmDelete(true),
         undo: () => c()?.undo().run(),
@@ -262,7 +447,7 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
       outlineVisible: outlineOpen,
       zoom,
     });
-  }, [editor, canEdit, isOwner, exportAs, outlineOpen, zoom, title, createInNewTab]);
+  }, [editor, canEdit, isOwner, canComment, mode, exportAs, outlineOpen, zoom, title, createInNewTab, startComment, openHistory]);
 
   const toolbarUi = useMemo(() => ({ openLink: () => setLinkOpen(true), print: () => window.print() }), []);
 
@@ -295,11 +480,12 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
   }
 
   const people = [{ id: doc.ownerId, name: doc.ownerName }, ...shares.map((s) => ({ id: s.userId, name: s.name }))];
-  const fileInput = (ref: typeof insertInput, onFile: (f: File) => void) => (
+  const openThreads = comments.filter((c) => !c.parentId && !c.resolved).length + suggestions.length;
+  const fileInput = (ref: typeof insertInput, onFile: (f: File) => void, accept: string = ACCEPTED_FILE_INPUT) => (
     <input
       ref={ref}
       type="file"
-      accept={ACCEPTED_FILE_INPUT}
+      accept={accept}
       className="hidden"
       onChange={(e) => {
         const file = e.target.files?.[0];
@@ -319,6 +505,7 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
             editable={can(doc.role, "rename")}
             onSaved={setTitle}
             inputRef={titleRef}
+            remoteTitle={status.title}
           />
         }
         badges={
@@ -330,9 +517,23 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
         menu={<MenuBar menus={menus} />}
         actions={
           <>
-            <span className="hidden md:block">
-              <AvatarStack people={people} />
-            </span>
+            <PresenceBar peers={status.peers} online={status.online} />
+            {!status.peers.length && (
+              <span className="hidden md:block">
+                <AvatarStack people={people} />
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowReview((v) => !v)}
+              aria-expanded={showReview}
+              aria-label={`Comments and suggestions (${openThreads} open)`}
+              title="Comments and suggestions"
+              className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-full px-2 text-sm text-ink-soft hover:bg-black/5"
+            >
+              <Icon name="comment" size={20} />
+              {openThreads > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold text-white">{openThreads}</span>}
+            </button>
             <button
               type="button"
               onClick={() => setShowShare(true)}
@@ -350,25 +551,58 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
       {canEdit && editor && (
         <div className="sticky top-[72px] z-20 bg-desk px-3 py-1.5 sm:px-4 print:hidden">
           <div className="flex items-center justify-between gap-2 overflow-x-auto rounded-xl bg-toolbar px-2 py-0.5 sm:rounded-full sm:px-3">
-            <EditorToolbar editor={editor} ui={toolbarUi} zoom={zoom} onZoom={setZoom} />
-            <button
-              type="button"
-              onClick={() => insertInput.current?.click()}
-              title="Insert content from a .txt, .md or .docx file"
-              className="flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-sm text-ink-soft hover:bg-black/5"
-            >
-              <Icon name="upload" size={16} />
-              <span className="hidden sm:inline">Insert file</span>
-            </button>
+            <EditorToolbar editor={editor} ui={toolbarUi} zoom={zoom} onZoom={setZoom} suggesting={mode !== "editing"} />
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                disabled={mode !== "editing"}
+                onClick={() => imageInput.current?.click()}
+                aria-label="Insert image"
+                title="Insert image"
+                className="grid h-8 w-8 place-items-center rounded text-ink-soft hover:bg-black/5 disabled:opacity-40"
+              >
+                <Icon name="image" size={16} />
+              </button>
+              <button
+                type="button"
+                disabled={mode !== "editing"}
+                onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+                aria-label="Insert table"
+                title="Insert table"
+                className="grid h-8 w-8 place-items-center rounded text-ink-soft hover:bg-black/5 disabled:opacity-40"
+              >
+                <Icon name="table" size={16} />
+              </button>
+              <button
+                type="button"
+                disabled={mode !== "editing"}
+                onClick={() => insertInput.current?.click()}
+                title="Insert content from a .txt, .md or .docx file"
+                className="flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-sm text-ink-soft hover:bg-black/5 disabled:opacity-40"
+              >
+                <Icon name="upload" size={16} />
+                <span className="hidden sm:inline">Insert file</span>
+              </button>
+              <select
+                aria-label="Editing mode"
+                value={mode}
+                onChange={(e) => setMode(e.target.value as EditorMode)}
+                className="h-8 rounded-full border border-line bg-sheet px-2 text-sm text-ink-soft focus:border-accent focus:outline-none"
+              >
+                {MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </div>
           </div>
+          {mode === "editing" && <TableControls editor={editor} />}
         </div>
       )}
       {fileInput(insertInput, uploadInto)}
       {fileInput(importInput, uploadAsNew)}
+      {fileInput(imageInput, insertImage, ACCEPTED_IMAGE_INPUT)}
 
-      <div className="relative flex justify-center px-2 pt-4 sm:pt-5 print:p-0">
+      <div className={`relative flex justify-center px-2 pt-4 sm:pt-5 print:p-0 ${showReview ? "lg:pr-[340px]" : ""}`}>
         {editor && outlineOpen && (
-          <aside className="absolute left-4 top-6 hidden xl:block print:hidden">
+          <aside className={`absolute left-4 top-6 hidden print:hidden ${showReview ? "2xl:block" : "xl:block"}`}>
             <div className="sticky top-32">
               <DocumentOutline editor={editor} onClose={() => setOutlineOpen(false)} />
             </div>
@@ -386,9 +620,14 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
           </button>
         )}
         <div className="w-full max-w-[816px]" style={{ zoom: zoom / 100 }}>
-          {!canEdit && (
+          {(!canEdit || mode === "suggesting") && (
             <p className="mb-3 flex items-center gap-2 rounded-lg bg-accent-soft print:hidden px-4 py-2.5 text-sm text-[#041e49]">
-              <Icon name="lock" size={16} /> You have view access. Ask {doc.ownerName} if you need to edit.
+              <Icon name={canEdit ? "pencil" : "lock"} size={16} />
+              {canEdit
+                ? "Suggesting: your changes are marked until someone accepts them."
+                : canComment
+                  ? `You can comment but not edit. Ask ${doc.ownerName} if you need to edit.`
+                  : `You have view access. Ask ${doc.ownerName} if you need to edit.`}
             </p>
           )}
           {error && (
@@ -398,7 +637,7 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
           )}
           <article className="min-h-[1056px] bg-sheet px-6 py-10 shadow-[var(--shadow-sheet)] sm:px-[96px] sm:py-[96px] print:min-h-0 print:p-0 print:shadow-none">
             <EditorContent editor={editor} />
-            {canEdit && editor && isBlank && (
+            {canEdit && mode === "editing" && editor && isBlank && (
               <div aria-label="Start with a template" role="group" className="mt-6 flex flex-wrap justify-center gap-2 print:hidden">
                 {DOC_TEMPLATES.map((t) => (
                   <button
@@ -448,6 +687,32 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
           </div>
         </div>
       )}
+
+      {showReview && (
+        <ReviewPanel
+          user={user}
+          comments={comments}
+          suggestions={suggestions}
+          draft={draft}
+          activeId={activeComment}
+          canComment={canComment}
+          canResolveSuggestions={canEdit}
+          isOwner={isOwner}
+          topClass={canEdit ? "top-[118px]" : "top-[72px]"}
+          onStart={startComment}
+          onAdd={addComment}
+          onCancelDraft={() => setDraft(null)}
+          onSelect={setActiveComment}
+          onResolve={(id, resolved) => changeComments(() => api.patch(endpoints.comment(doc.id, id), { resolved }))}
+          onDelete={(id) => changeComments(() => api.del(endpoints.comment(doc.id, id)))}
+          onSuggestion={(id, accept) => editor?.view.dispatch(resolveSuggestions(editor.state, id, accept))}
+          onClose={() => {
+            setShowReview(false);
+            setDraft(null);
+          }}
+        />
+      )}
+      {showHistory && <VersionHistory docId={doc.id} onRestored={onReload} onClose={() => setShowHistory(false)} />}
 
       <LinkDialog
         open={linkOpen}

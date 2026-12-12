@@ -19,11 +19,14 @@ const GoogleMark = () => (
 
 interface Props {
   googleEnabled: boolean;
+  demoEnabled: boolean;
+  /** Email domains allowed to sign in with Google; empty means any. */
+  domains: string[];
   callbackUrl: string;
   error: string | null;
 }
 
-export function LoginForm({ googleEnabled, callbackUrl, error }: Props) {
+export function LoginForm({ googleEnabled, demoEnabled, domains, callbackUrl, error }: Props) {
   const [pending, setPending] = useState<string | null>(null);
 
   const go = (id: string, run: () => Promise<unknown>) => {
@@ -51,37 +54,52 @@ export function LoginForm({ googleEnabled, callbackUrl, error }: Props) {
               <GoogleMark />
               {pending === "google" ? "Redirecting to Google..." : "Sign in with Google"}
             </button>
-            <div className="my-6 flex items-center gap-3 text-xs text-muted">
-              <span className="h-px flex-1 bg-line" />
-              or use a demo account
-              <span className="h-px flex-1 bg-line" />
-            </div>
           </>
         )}
 
-        {!googleEnabled && <p className="mt-6 text-sm font-medium text-ink">Choose a demo account</p>}
-        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line">
-          {SEED_USERS.map((u) => (
-            <li key={u.id}>
-              <button
-                type="button"
-                disabled={pending !== null}
-                onClick={() => go(u.id, () => signIn("demo", { userId: u.id, redirectTo: callbackUrl }))}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#f8fafd] disabled:opacity-60"
-              >
-                <Avatar name={u.name} seed={u.id} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-ink">{u.name}</span>
-                  <span className="block text-xs text-muted">{u.email}</span>
-                </span>
-                <span className="text-xs text-muted">{pending === u.id ? "Signing in..." : "Demo"}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-xs leading-relaxed text-muted">
-          Demo accounts need no password and let you test sharing between people. Open a private window to sign in as a second person.
-        </p>
+        {googleEnabled && domains.length > 0 && (
+          <p className="mt-2 text-center text-xs text-muted">Only {domains.map((d) => `@${d}`).join(", ")} accounts</p>
+        )}
+
+        {!googleEnabled && !demoEnabled && (
+          <p className="mt-6 text-sm text-danger">Sign-in is not set up: configure Google or enable demo accounts.</p>
+        )}
+
+        {demoEnabled && (
+          <>
+            {googleEnabled ? (
+              <div className="my-6 flex items-center gap-3 text-xs text-muted">
+                <span className="h-px flex-1 bg-line" />
+                or use a demo account
+                <span className="h-px flex-1 bg-line" />
+              </div>
+            ) : (
+              <p className="mt-6 text-sm font-medium text-ink">Choose a demo account</p>
+            )}
+          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line">
+            {SEED_USERS.map((u) => (
+              <li key={u.id}>
+                <button
+                  type="button"
+                  disabled={pending !== null}
+                  onClick={() => go(u.id, () => signIn("demo", { userId: u.id, redirectTo: callbackUrl }))}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#f8fafd] disabled:opacity-60"
+                >
+                  <Avatar name={u.name} seed={u.id} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-ink">{u.name}</span>
+                    <span className="block text-xs text-muted">{u.email}</span>
+                  </span>
+                  <span className="text-xs text-muted">{pending === u.id ? "Signing in..." : "Demo"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-xs leading-relaxed text-muted">
+            Demo accounts need no password and let you test sharing between people. Open a private window to sign in as a second person.
+          </p>
+          </>
+        )}
       </div>
     </main>
   );
