@@ -3,7 +3,8 @@
 **Candidate:** Osama Ayub
 **Live app:** https://ajaia-docs-wine-sigma.vercel.app
 **Source code:** https://github.com/osamaayub/ajaia-docs (also included in this folder)
-**Walkthrough video:** https://youtu.be/9b1sodconoA (also in `VIDEO_URL.txt`)
+**Walkthrough video:** https://youtu.be/9b1sodconoA (4 min, unlisted, AI-narrated; also in `VIDEO_URL.txt`)
+**Google Drive folder (all deliverables):** https://drive.google.com/drive/folders/1pKizKqQ0et51tSvM6l3cTOxfuHPdc16A
 
 ## Included
 
@@ -14,7 +15,8 @@
 | Architecture note | `ARCHITECTURE.md` |
 | AI workflow note | `AI_WORKFLOW.md` |
 | This file | `SUBMISSION.md` |
-| Walkthrough video link | `VIDEO_URL.txt` |
+| Walkthrough video | https://youtu.be/9b1sodconoA (link also in `VIDEO_URL.txt`; `Ajaia-Docs-Walkthrough.mp4` in the Drive folder) |
+| Source code archive (Drive folder) | `ajaia-docs-source.zip` |
 | Sample files for upload testing | `samples/` (.txt, .md, .docx) |
 | Automated tests | `tests/unit`, `tests/integration`, `tests/e2e` |
 | CI workflow | `.github/workflows/ci.yml` |
