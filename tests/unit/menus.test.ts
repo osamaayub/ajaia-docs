@@ -11,7 +11,7 @@ const byId = (list: MenuItem[], id: string) => list.find((i) => i.id === id);
 describe("document menus", () => {
   it("has File, Edit, Insert, Format and Help menus", () => {
     expect(buildMenus({ canEdit: true, isOwner: true, actions }).map((m) => m.label)).toEqual([
-      "File", "Edit", "Insert", "Format", "Help",
+      "File", "Edit", "View", "Insert", "Format", "Help",
     ]);
   });
 
@@ -22,10 +22,10 @@ describe("document menus", () => {
 
   it("disables editing commands for viewers but keeps export and share", () => {
     const viewer = items({ canEdit: false, isOwner: false });
-    for (const id of ["bold", "h1", "bullets", "insert-file", "rename", "undo"]) {
+    for (const id of ["bold", "h1", "bullets", "insert-file", "rename", "undo", "link", "checklist", "align-center", "highlight"]) {
       expect(byId(viewer, id)?.disabled).toBe(true);
     }
-    for (const id of ["export-md", "export-html", "share", "shortcuts"]) {
+    for (const id of ["export-md", "export-html", "share", "shortcuts", "print", "outline", "zoom-100"]) {
       expect(byId(viewer, id)?.disabled).toBeFalsy();
     }
   });

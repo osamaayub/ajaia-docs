@@ -2,6 +2,7 @@
 import { db } from "@/server/db";
 import type { Role, ShareRole } from "@/lib/access";
 import type { DocSummary, ShareInfo } from "@/types";
+import { sanitizeDocumentHtml } from "@/lib/sanitize";
 
 export interface DocumentRow {
   id: string;
@@ -18,7 +19,7 @@ const decodeEntities = (s: string) => s.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, 
 const iso = (d: unknown) => (d as Date).toISOString();
 
 // First words of the document as plain text, for the dashboard preview.
-const PREVIEW_SQL = `left(regexp_replace(d.content, '<[^>]+>', ' ', 'g'), 240) AS preview`;
+const PREVIEW_SQL = `left(regexp_replace(d.content, '<[^>]+>', ' ', 'g'), 240) AS preview, left(d.content, 2500) AS preview_html`;
 
 export async function findDocumentById(id: string): Promise<DocumentRow | null> {
   const { rows } = await (await db()).query(
@@ -50,6 +51,8 @@ const toSummary = (r: Record<string, unknown>, role: Role): DocSummary => ({
   role,
   shareCount: (r.share_count as number | undefined) ?? 0,
   preview: decodeEntities((r.preview as string | null) ?? "").replace(/\s+/g, " ").trim(),
+  // Cut HTML can end mid-tag; the sanitizer drops the broken tail and closes open tags.
+  previewHtml: sanitizeDocumentHtml((r.preview_html as string | null) ?? ""),
 });
 
 export async function findOwnedDocuments(userId: string): Promise<DocSummary[]> {

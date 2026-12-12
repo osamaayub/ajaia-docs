@@ -5,6 +5,8 @@ export * from "./ConfirmDialog";
 export * from "./EmptyState";
 export * from "./FileUploadButton";
 export * from "./Icon";
+export * from "./Menu";
+export * from "./PageThumbnail";
 export * from "./RoleBadge";
 export * from "./Skeleton";
 export * from "./Toast";

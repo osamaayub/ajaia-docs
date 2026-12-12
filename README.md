@@ -9,13 +9,13 @@ A lightweight collaborative document editor, built for the Ajaia AI-Native Full 
 ## What it does
 
 - **Documents:** create, rename, edit in the browser, autosave, reopen
-- **Rich text:** bold, italic, underline, strikethrough, H1 to H3, bulleted and numbered lists, quotes, undo and redo
+- **Rich text:** bold, italic, underline, strikethrough, highlight, Heading 1 to 3, bulleted, numbered and checklist lists, quotes, links, text alignment, clear formatting, undo and redo
 - **File upload:** import a `.txt`, `.md` or `.docx` file (max 2 MB) as a new document, or insert a file into the open document
 - **Sharing:** the owner shares by email with "Can edit" or "Can view" access, changes access, or removes it
 - **Owned vs shared:** the home page lists "My documents" and "Shared with me" separately, with role badges
 - **Familiar word-processor layout:**
-  - Home: search bar, "Start a new document" (blank or import), "Recent documents" with an owner filter and a grid or list view, drag a file anywhere to import
-  - Editor: title with save status, a working **File / Edit / Insert / Format / Help** menu bar, a formatting toolbar with a text style menu, a page on a light canvas, word count
+  - Home: search bar, "Start a new document" with a blank page, 4 starter templates and file import, "Recent documents" with real page thumbnails, an owner filter, grid or list view, A to Z sort, and a "more" menu on each document (open in new tab, rename, remove); drag a file anywhere to import
+  - Editor: title with save status, a working **File / Edit / View / Insert / Format / Help** menu bar, a full toolbar (undo, redo, print, zoom, text style, marks, link, alignment, lists, clear formatting), a document outline of headings, a page on a light canvas, word count, print layout
   - Share dialog with people, access levels, general access and copy link; keyboard shortcuts dialog (Ctrl+/); toasts and confirmation dialogs
 - **Export:** download any document as Markdown (.md) or a web page (.html)
 - **Persistence:** documents and shares are stored in Postgres and survive refreshes and redeploys
@@ -30,7 +30,7 @@ Login is mocked. Pick a seeded user on the login page. No password is needed.
 | Bob Smith | bob@ajaia.test |
 | Carol Lee | carol@ajaia.test |
 
-**To review sharing:** sign in as Alice, create a document and click **Share** (top right) to share it with `bob@ajaia.test`. Then open the account menu (avatar, top right), click "Switch user", sign in as Bob, and choose "Shared with me" in the owner filter. Using a second browser or a private window lets you stay signed in as both users at once.
+**To review sharing:** sign in as Alice, create a document and click **Share** (top right) to share it with `bob@ajaia.test`. Then open the account menu (avatar, top right), click "Switch user", sign in as Bob, and choose "Shared with me" in the owner filter. Shared documents show a people icon, the owner's name and your access on their card. Using a second browser or a private window lets you stay signed in as both users at once.
 
 Sample files to test import are in `samples/`. A short demo of the full flow is in `screenshots/demo.gif`.
 
@@ -69,22 +69,25 @@ npm run build
 | `tests/unit/access.test.ts` | Owner, editor and viewer permission rules |
 | `tests/unit/validation.test.ts` | Title, content and share input validation |
 | `tests/unit/importers.test.ts` | .txt, .md and .docx conversion, rejected types, bad .docx |
-| `tests/unit/sanitize.test.ts` | Unsafe HTML (scripts, event handlers, javascript: links) is stripped |
+| `tests/unit/sanitize.test.ts` | Unsafe HTML (scripts, event handlers, javascript: links, other styles) is stripped; alignment, highlight, links and checklists are kept |
 | `tests/unit/export.test.ts` | Markdown and HTML export |
 | `tests/unit/http.test.ts` | Error responses: status codes, readable messages, no leaked internals |
 | `tests/unit/menus.test.ts` | Menu bar rules: delete only for owners, editing commands disabled for viewers |
+| `tests/unit/outline.test.ts` | Document outline: heading order, levels and positions |
+| `tests/unit/dashboard.test.ts` | Home list: owner filter, search, newest first, A to Z sort |
+| `tests/unit/link.test.ts` | Link input: adds https, rejects javascript: and data: links |
 | `tests/integration/sharing.test.ts` | Full sharing flow on a real database: viewer, editor, revoke |
 | `tests/integration/api.test.ts` | Real API route handlers: 401 without a session, create, rename, save and reload with formatting, validation errors, sanitizing, owned vs shared lists, 403 for viewers, import, health |
-| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload (persistence), share as viewer, open as Bob read-only, import a .md file, reject an unsupported file, menu bar, shortcuts dialog, list view, delete from the File menu |
+| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload (persistence), share as viewer, open as Bob read-only, import a .md file, reject an unsupported file, list view, start from a template, outline, menu bar, Ctrl+K link, shortcuts dialog, delete from the File menu |
 
-34 unit and integration tests and 4 browser tests, all passing. Integration and browser tests need `DATABASE_URL`; they are skipped otherwise.
+44 unit and integration tests and 4 browser tests, all passing. Integration and browser tests need `DATABASE_URL`; they are skipped otherwise.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check, all tests against a Postgres service, the production build, and the browser tests on every push.
 
 ## Production readiness
 
 - **Security:** server-side permission checks on every request, 404 (not 403) for documents you cannot see, HTML sanitized on save and import with an allow-list, parameterized SQL, httpOnly SameSite cookies, and security headers (no framing, nosniff, HSTS, strict referrer).
-- **Reliability:** autosave with ordered saves and retry, a small connection pool sized for serverless, idempotent schema setup under an advisory lock, a `/api/health` endpoint that checks the database, and friendly error and not-found pages.
+- **Reliability:** autosave with ordered saves and retry (and no save when nothing changed, so opening a document never changes its "last modified"), a small connection pool sized for serverless, idempotent schema setup under an advisory lock, a `/api/health` endpoint that checks the database, and friendly error and not-found pages.
 - **Validation:** Zod schemas on every input, a 2 MB upload limit, a 1 MB document limit and a 200 character title limit, all in `config/`.
 - **Not production-grade on purpose:** sign-in is mocked with seeded users, as the brief allows. Real auth is the first thing to add.
 
@@ -106,18 +109,19 @@ app/                          Pages and API routes (Next.js App Router)
   api/import/                 File upload and conversion
   api/session/                Mock sign-in and sign-out
   api/health/                 Health check (app and database)
-config/                       App-wide constants (limits, file types, cookie, autosave delay)
+config/                       App-wide constants (limits, file types, cookie, autosave delay) and templates
 types/                        Shared TypeScript types
 components/
   ui/                         Reusable building blocks
     Button/  Avatar/  RoleBadge/  Alert/  Toast/  ConfirmDialog/
-    EmptyState/  Skeleton/  FileUploadButton/  Icon/
+    EmptyState/  Skeleton/  FileUploadButton/  Icon/  Menu/  PageThumbnail/
   editor/                     Document editing screen
     DocEditor/  EditorHeader/  MenuBar/ (menus built by a pure, tested function)
-    EditorToolbar/ (config-driven)  TitleInput/  SaveIndicator/  SharePanel/
+    EditorToolbar/ (config-driven, with ZoomSelect and BlockTypeSelect)  extensions/
+    DocumentOutline/  LinkDialog/  TitleInput/  SaveIndicator/  SharePanel/
     ShortcutsDialog/  WordCount/
-  dashboard/                  Dashboard/  SearchBar/  StartStrip/  DashboardToolbar/
-                              DocumentGrid/  DocumentCard/  DocumentRow/
+  dashboard/                  Dashboard/  SearchBar/  StartStrip/ (templates)  DashboardToolbar/
+                              DocumentGrid/  DocumentCard/  DocumentRow/  RenameDialog/
   layout/                     AppHeader/  Logo/  UserMenu/
 hooks/
   useAutosave/                Debounced, ordered autosave with retry
@@ -128,6 +132,7 @@ lib/                          Shared by client and server (no secrets, no databa
   api-client/                 Typed fetch wrapper and the endpoint map
   export/                     Markdown and HTML export
   sanitize/                   HTML allow-list applied on save and import
+  outline/                    Headings outline from the editor document
   format/                     Date formatting
 server/                       Server-only code (guarded with "server-only")
   db/                         pool.ts, schema.ts (auto setup), client.ts

@@ -12,7 +12,7 @@ interface Props {
 /** Document header: product mark, title with status on the first line, menu bar on the second. */
 export function EditorHeader({ title, badges, menu, actions }: Props) {
   return (
-    <header className="sticky top-0 z-30 bg-desk">
+    <header className="sticky top-0 z-30 bg-desk print:hidden">
       <div className="flex items-center gap-3 px-3 pt-2 sm:px-4">
         <Link href="/" aria-label="All documents" className="shrink-0 rounded p-1 hover:bg-black/5">
           <LogoMark size={32} />

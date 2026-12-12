@@ -17,3 +17,26 @@ describe("sanitizeDocumentHtml", () => {
     expect(sanitizeDocumentHtml("<h5>x</h5><b>y</b>")).toBe("<h3>x</h3><strong>y</strong>");
   });
 });
+
+describe("sanitizeDocumentHtml with rich features", () => {
+  it("keeps alignment, highlight, links and checklists", () => {
+    const html =
+      '<p style="text-align: center">mid</p><p><mark>hi</mark></p>' +
+      '<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked" /><span></span></label><div><p>done</p></div></li></ul>';
+    const out = sanitizeDocumentHtml(html);
+    expect(out).toContain('style="text-align:center"');
+    expect(out).toContain("<mark>hi</mark>");
+    expect(out).toContain('data-type="taskList"');
+    expect(out).toContain('data-checked="true"');
+    expect(out).toMatch(/<input type="checkbox" checked="checked" \/>/);
+  });
+
+  it("drops other styles and forces safe link attributes", () => {
+    const out = sanitizeDocumentHtml('<p style="color:red;text-align:right">x</p><a href="https://a.test" onclick="y()">a</a><input type="text" value="x">');
+    expect(out).toContain('style="text-align:right"');
+    expect(out).not.toContain("color");
+    expect(out).toContain('rel="noopener noreferrer nofollow"');
+    expect(out).not.toContain("onclick");
+    expect(out).not.toContain('type="text"');
+  });
+});

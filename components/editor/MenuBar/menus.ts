@@ -41,10 +41,18 @@ export interface MenuContext {
     orderedList: () => void;
     clearFormatting: () => void;
     shortcuts: () => void;
+    link: () => void;
+    checklist: () => void;
+    highlight: () => void;
+    align: (value: "left" | "center" | "right" | "justify") => void;
+    toggleOutline: () => void;
+    zoom: (value: number) => void;
+    print: () => void;
   };
+  outlineVisible?: boolean;
 }
 
-export function buildMenus({ canEdit, isOwner, actions: a }: MenuContext): Menu[] {
+export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = false }: MenuContext): Menu[] {
   const ro = !canEdit;
   const file: MenuEntry[] = [
     { id: "new", label: "New document", onSelect: a.newDocument },
@@ -54,6 +62,7 @@ export function buildMenus({ canEdit, isOwner, actions: a }: MenuContext): Menu[
     "separator",
     { id: "export-md", label: "Download as Markdown (.md)", onSelect: a.exportMarkdown },
     { id: "export-html", label: "Download as web page (.html)", onSelect: a.exportHtml },
+    { id: "print", label: "Print", shortcut: "Ctrl+P", onSelect: a.print },
     "separator",
     { id: "rename", label: "Rename", disabled: ro, onSelect: a.rename },
   ];
@@ -72,9 +81,22 @@ export function buildMenus({ canEdit, isOwner, actions: a }: MenuContext): Menu[
       ],
     },
     {
+      id: "view",
+      label: "View",
+      items: [
+        { id: "outline", label: outlineVisible ? "Hide document outline" : "Show document outline", shortcut: "Ctrl+Alt+H", onSelect: a.toggleOutline },
+        "separator",
+        { id: "zoom-100", label: "Zoom 100%", onSelect: () => a.zoom(100) },
+        { id: "zoom-125", label: "Zoom 125%", onSelect: () => a.zoom(125) },
+        { id: "zoom-150", label: "Zoom 150%", onSelect: () => a.zoom(150) },
+      ],
+    },
+    {
       id: "insert",
       label: "Insert",
       items: [
+        { id: "link", label: "Link", shortcut: "Ctrl+K", disabled: ro, onSelect: a.link },
+        { id: "checklist", label: "Checklist", shortcut: "Ctrl+Shift+9", disabled: ro, onSelect: a.checklist },
         { id: "insert-file", label: "Content from a file (.txt, .md, .docx)", disabled: ro, onSelect: a.insertFile },
         { id: "hr", label: "Horizontal line", disabled: ro, onSelect: a.horizontalRule },
       ],
@@ -87,6 +109,12 @@ export function buildMenus({ canEdit, isOwner, actions: a }: MenuContext): Menu[
         { id: "italic", label: "Italic", shortcut: "Ctrl+I", disabled: ro, onSelect: a.italic },
         { id: "underline", label: "Underline", shortcut: "Ctrl+U", disabled: ro, onSelect: a.underline },
         { id: "strike", label: "Strikethrough", shortcut: "Ctrl+Shift+S", disabled: ro, onSelect: a.strike },
+        { id: "highlight", label: "Highlight", shortcut: "Ctrl+Shift+H", disabled: ro, onSelect: a.highlight },
+        "separator",
+        { id: "align-left", label: "Align left", shortcut: "Ctrl+Shift+L", disabled: ro, onSelect: () => a.align("left") },
+        { id: "align-center", label: "Align center", shortcut: "Ctrl+Shift+E", disabled: ro, onSelect: () => a.align("center") },
+        { id: "align-right", label: "Align right", shortcut: "Ctrl+Shift+R", disabled: ro, onSelect: () => a.align("right") },
+        { id: "align-justify", label: "Justify", shortcut: "Ctrl+Shift+J", disabled: ro, onSelect: () => a.align("justify") },
         "separator",
         { id: "paragraph", label: "Normal text", shortcut: "Ctrl+Alt+0", disabled: ro, onSelect: a.paragraph },
         { id: "h1", label: "Heading 1", shortcut: "Ctrl+Alt+1", disabled: ro, onSelect: () => a.heading(1) },

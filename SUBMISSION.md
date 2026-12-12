@@ -18,7 +18,7 @@
 | Sample files for upload testing | `samples/` (.txt, .md, .docx) |
 | Automated tests | `tests/unit`, `tests/integration`, `tests/e2e` |
 | CI workflow | `.github/workflows/ci.yml` |
-| Screenshots and demo GIF | `screenshots/`: login, home (grid and list), editor, Format menu, share dialog, shared with me, view-only, shortcuts, and `demo.gif` (create, format, share, open as Bob) |
+| Screenshots and demo GIF | `screenshots/`: login, home with templates (grid and list), editor with outline, Format menu, share dialog, shared with me, view-only, shortcuts, and `demo.gif` (create, format, share, open as Bob) |
 
 ## Test accounts
 
@@ -34,17 +34,17 @@ Quick review path: sign in as Alice, create a blank document, format some text, 
 
 **Working end to end**
 - Create, rename, edit, autosave and reopen documents
-- Bold, italic, underline, strikethrough, headings, bulleted and numbered lists, quotes
+- Bold, italic, underline, strikethrough, highlight, Heading 1 to 3, bulleted, numbered and checklist lists, quotes, links, alignment
 - Import .txt, .md and .docx as a new document, or insert into the open document
 - Sharing by email with editor or viewer access, change access, remove access
 - Separate "My documents" and "Shared with me" lists with role badges
 - Viewer access is read-only, enforced on the server
 - Postgres persistence (Neon), input validation, error messages
-- 34 unit and integration tests plus 4 Playwright browser tests, and a GitHub Actions CI workflow
+- 44 unit and integration tests plus 4 Playwright browser tests, and a GitHub Actions CI workflow
 - Production basics: HTML sanitizing, security headers, health check at `/api/health`, error pages
 - Stretch: role-based sharing (editor vs viewer)
 - Stretch: export to Markdown (.md) and HTML (File > Download)
-- Word-processor UI: File / Edit / Insert / Format / Help menus, text style menu, share dialog, grid and list views, search, drag-and-drop import, keyboard shortcuts
+- Word-processor UI modelled on Google Docs: File / Edit / View / Insert / Format / Help menus, full toolbar with zoom and print, document outline, share dialog, starter templates, page thumbnails, grid and list views, sort, search, rename and remove from the home screen, drag-and-drop import, keyboard shortcuts
 
 **Not built (intentional scope cuts)**
 - Real-time co-editing (last save wins)

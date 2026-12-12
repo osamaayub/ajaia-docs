@@ -21,6 +21,18 @@ const PATHS = {
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   x: "M6 6l12 12M18 6 6 18",
   file: "M6 3h8l5 5v13H6zM14 3v5h5",
+  print: "M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7z",
+  highlight: "m9 14 6-6 3 3-6 6H9v-3ZM4 20h10M15 8l2-2 3 3-2 2",
+  alignLeft: "M4 6h16M4 10h10M4 14h16M4 18h10",
+  alignCenter: "M4 6h16M7 10h10M4 14h16M7 18h10",
+  alignRight: "M4 6h16M10 10h10M4 14h16M10 18h10",
+  alignJustify: "M4 6h16M4 10h16M4 14h16M4 18h16",
+  checklist: "M4 6.5l1.5 1.5L8 5.5M4 12.5 5.5 14 8 11.5M4 18.5 5.5 20 8 17.5M11 7h9M11 13h9M11 19h9",
+  clearFormat: "M6 5h12M12 5l-3 14M4 20l16-16",
+  outline: "M4 6h16M8 11h12M8 16h12M4 11h.01M4 16h.01",
+  more: "M12 6h.01M12 12h.01M12 18h.01",
+  external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+  pencil: "m4 20 1-4L16 5l3 3L8 19l-4 1Z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

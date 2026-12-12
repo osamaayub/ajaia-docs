@@ -70,15 +70,28 @@ test("rejects an unsupported file type with a clear message", async ({ page }) =
 
 test("menu bar, shortcuts help and list view work", async ({ page }) => {
   await signInAs(page, "Carol Lee");
-  await page.getByRole("radio", { name: "List view" }).click();
+  await page.getByRole("button", { name: "List view" }).click();
   await expect(page.getByText("Last modified")).toBeVisible();
-  await page.getByRole("radio", { name: "Grid view" }).click();
+  await page.getByRole("button", { name: "Grid view" }).click();
 
-  await page.getByRole("button", { name: /Blank document/ }).click();
+  // Start from a template.
+  await page.getByRole("button", { name: "New document from template: Meeting notes" }).click();
+  await expect(page.locator(".doc-content h1")).toHaveText("Meeting notes");
+  await expect(page.locator('.doc-content ul[data-type="taskList"]')).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Document outline" }).getByText("Agenda")).toBeVisible();
   await expect(page.getByLabel("Document content")).toBeVisible();
   await page.getByRole("menuitem", { name: "Format" }).click();
   await expect(page.getByRole("menu", { name: "Format" })).toBeVisible();
-  await page.getByLabel("Document content").click();
+  await page.keyboard.press("Escape");
+
+  // Insert a link with Ctrl+K.
+  await page.locator(".doc-content h1").click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog", { name: "Insert link" }).getByLabel("Link", { exact: true }).fill("example.com");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.locator('.doc-content a[href="https://example.com/"]')).toBeVisible();
   await page.getByRole("menuitem", { name: "Help" }).click();
   await page.getByRole("menuitem", { name: /Keyboard shortcuts/ }).click();
   await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();

@@ -12,6 +12,8 @@ export interface DocSummary {
   role: Role;
   shareCount: number;
   preview: string;
+  /** First part of the document as sanitized HTML, for page thumbnails. */
+  previewHtml: string;
 }
 
 export interface DocLists {
