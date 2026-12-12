@@ -130,7 +130,8 @@ server/                       Server-only code (guarded with "server-only")
   route/                      authedRoute() wrapper: auth plus consistent JSON errors
   session/                    Cookie session
   http/                       HttpError and error responses
-tests/                          Vitest tests
+tests/                        unit/, integration/ (Vitest) and e2e/ (Playwright)
+.github/workflows/ci.yml      CI: lint, type check, tests, build, browser tests
 samples/                        Files to try the import feature
 screenshots/                    App screenshots
 ```
