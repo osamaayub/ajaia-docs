@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoEnabled, isEmailAllowed, maySignIn } from "@/server/policy";
 import { bucketFor } from "@/server/ratelimit";
-import { shareMessage } from "@/server/email";
 import { detectImageType } from "@/server/images";
 import { can } from "@/lib/access";
 import { sanitizeDocumentHtml } from "@/lib/sanitize";
@@ -37,13 +36,6 @@ describe("new rules", () => {
     expect(bucketFor("POST", "/api/documents/1/shares")).toBe("share");
     expect(bucketFor("POST", "/api/import")).toBe("upload");
     expect(bucketFor("PATCH", "/api/documents/1")).toBe("write");
-  });
-
-  it("escapes what goes into a notification email", () => {
-    const mail = shareMessage({ sharerName: "<b>x</b>", title: '"><script>', role: "commenter", url: "https://x.test/docs/1" });
-    expect(mail.html).not.toContain("<script>");
-    expect(mail.html).not.toContain("<b>x</b>");
-    expect(mail.text).toContain("comment on");
   });
 
   it("recognises images by their content, not their name", () => {

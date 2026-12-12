@@ -36,13 +36,13 @@ export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwne
 
   const suggestions = SEED_USERS.filter((u) => u.id !== ownerId && !shares.some((s) => s.userId === u.id));
 
-  async function run(action: () => Promise<{ shares: ShareInfo[]; emailed?: boolean }>, success: string) {
+  async function run(action: () => Promise<{ shares: ShareInfo[] }>, success: string) {
     setBusy(true);
     setError(null);
     try {
       const result = await action();
       onChange(result.shares);
-      toast(result.emailed ? `${success}. Email sent.` : success);
+      toast(success);
       return true;
     } catch (e) {
       setError(errorMessage(e));
