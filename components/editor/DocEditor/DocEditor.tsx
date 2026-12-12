@@ -349,8 +349,8 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
           <button
             type="button"
             onClick={() => setOutlineOpen(true)}
-            aria-label="Show document outline"
-            title="Show document outline (Ctrl+Alt+H)"
+            aria-label="Show document tabs"
+            title="Show document tabs (Ctrl+Alt+H)"
             className="absolute left-4 top-6 hidden h-10 w-10 place-items-center rounded-full text-ink-soft hover:bg-black/5 xl:grid print:hidden"
           >
             <Icon name="outline" size={20} />

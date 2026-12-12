@@ -35,6 +35,7 @@ const PATHS = {
   pencil: "m4 20 1-4L16 5l3 3L8 19l-4 1Z",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c0-3.3 3.6-6 8-6s8 2.7 8 6",
   users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-3 2.9-5.5 6.5-5.5s6.5 2.5 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .8 3.5 2.7 3.5 5.2",
+  arrowLeft: "M19 12H5M11 18l-6-6 6-6",
 } as const;
 
 export type IconName = keyof typeof PATHS;

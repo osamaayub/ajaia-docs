@@ -58,9 +58,9 @@ Sample files to try the import feature are in [`samples/`](samples): `kickoff.tx
 - Create a blank document or start from a template (Meeting notes, Project proposal, Weekly status, Product brief)
 - Rename from the title box, from **File > Rename**, or from the ⋮ menu on the home screen
 - Rich text: **bold**, *italic*, <u>underline</u>, ~~strikethrough~~, highlight, Normal text and Heading 1 to 3, bulleted, numbered and checklist lists, quotes, links, text alignment, horizontal lines, clear formatting
-- Every command is available from the **toolbar**, the **File / Edit / View / Insert / Format / Help** menus, and a **keyboard shortcut** (press **Ctrl+/** for the list)
+- Every command is available from the **toolbar**, the **File / Edit / View / Insert / Format / Tools / Extensions / Help** menus (laid out like Google Docs), and a **keyboard shortcut** (press **Ctrl+/** for the list)
 - **Autosave** about a second after you stop typing, with a Saved / Saving / Not saved status and Retry. Ctrl+S saves at once. Opening a document never changes its "last modified" time.
-- **Document outline** of headings on the left (click to jump), **zoom** from 50% to 200%, word count, **print** layout
+- **Document tabs** panel on the left, styled after Google Docs' tab sidebar: a single "Tab 1" tab with the document's headings underneath (click to jump), hide/show with **Ctrl+Alt+H**, **zoom** from 50% to 200%, word count, **print** layout
 - **Export** from File > Download as Markdown (.md) or web page (.html)
 
 ### File upload
@@ -89,7 +89,7 @@ Sample files to try the import feature are in [`samples/`](samples): `kickoff.tx
 | | |
 | --- | --- |
 | ![Sign in](screenshots/0-login.png) **Sign in** | ![Home](screenshots/1-home.png) **Home with templates** |
-| ![Editor](screenshots/3-editor.png) **Editor with outline** | ![Format menu](screenshots/4-format-menu.png) **Menus** |
+| ![Editor](screenshots/3-editor.png) **Editor with document tabs** | ![Format menu](screenshots/4-format-menu.png) **Menus** |
 | ![Share](screenshots/5-share-dialog.png) **Share dialog** | ![View only](screenshots/7-view-only.png) **View-only access** |
 | ![Main menu](screenshots/10-main-menu.png) **Main menu** | ![Account menu](screenshots/9-account-menu.png) **Account menu and sign out** |
 | ![Settings](screenshots/11-settings.png) **Settings** | ![List view](screenshots/2-home-list-view.png) **List view** |
@@ -273,6 +273,7 @@ Deliberately not built, to keep depth in editing, file handling and sharing:
 - Comments, suggestion mode and version history
 - Images and tables in documents, PDF export
 - Email notifications for shares
+- Multiple real document tabs and Gemini AI writing assistance. The menu bar and the left panel match Google Docs' **Tools**, **Extensions** and **Document tabs** look, but the "+" on a tab and the Tools/Extensions items are visual only, with no AI generation behind them
 
 Next, with 2 to 4 more hours:
 1. Version history: a snapshot on each save, with view and restore

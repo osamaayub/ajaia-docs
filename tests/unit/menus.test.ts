@@ -9,9 +9,9 @@ const items = (ctx: Omit<MenuContext, "actions">) =>
 const byId = (list: MenuItem[], id: string) => list.find((i) => i.id === id);
 
 describe("document menus", () => {
-  it("has File, Edit, Insert, Format and Help menus", () => {
+  it("has File, Edit, View, Insert, Format, Tools, Extensions and Help menus", () => {
     expect(buildMenus({ canEdit: true, isOwner: true, actions }).map((m) => m.label)).toEqual([
-      "File", "Edit", "View", "Insert", "Format", "Help",
+      "File", "Edit", "View", "Insert", "Format", "Tools", "Extensions", "Help",
     ]);
   });
 

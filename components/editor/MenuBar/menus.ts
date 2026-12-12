@@ -84,7 +84,7 @@ export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = fals
       id: "view",
       label: "View",
       items: [
-        { id: "outline", label: outlineVisible ? "Hide document outline" : "Show document outline", shortcut: "Ctrl+Alt+H", onSelect: a.toggleOutline },
+        { id: "outline", label: outlineVisible ? "Hide document tabs" : "Show document tabs", shortcut: "Ctrl+Alt+H", onSelect: a.toggleOutline },
         "separator",
         { id: "zoom-100", label: "Zoom 100%", onSelect: () => a.zoom(100) },
         { id: "zoom-125", label: "Zoom 125%", onSelect: () => a.zoom(125) },
@@ -126,6 +126,19 @@ export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = fals
         "separator",
         { id: "clear", label: "Clear formatting", shortcut: "Ctrl+\\", disabled: ro, onSelect: a.clearFormatting },
       ],
+    },
+    {
+      id: "tools",
+      label: "Tools",
+      items: [
+        { id: "tools-spelling", label: "Spelling and grammar", disabled: true, onSelect: () => {} },
+        { id: "tools-wordcount", label: "Word count", shortcut: "Ctrl+Shift+C", disabled: true, onSelect: () => {} },
+      ],
+    },
+    {
+      id: "extensions",
+      label: "Extensions",
+      items: [{ id: "extensions-addons", label: "Add-ons", disabled: true, onSelect: () => {} }],
     },
     {
       id: "help",
