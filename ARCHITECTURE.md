@@ -36,7 +36,8 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
 
 ## Key decisions and tradeoffs
 
-- **Mocked auth with seeded users.** The brief allows it. A cookie stores the user id, validated against the seed list. This kept time for the editor and sharing. Not secure for production.
+- **Auth.js with Google sign-in plus demo accounts.** Google OAuth gives real identities; users are created on first sign-in and matched by verified email. Sessions are signed JWT cookies, and every request re-checks that the user exists. Three password-less demo accounts stay on so reviewers can test sharing without two Google accounts; a company deployment would switch them off.
+- **Invites by email.** Sharing with an unknown email creates an invited user, so a teammate who has never signed in sees the document on their first Google sign-in.
 - **Autosave instead of a Save button.** Debounced (800 ms), one request at a time, latest content wins, failed saves keep the content and show Retry. Ctrl/Cmd+S saves at once, and the browser warns before closing with unsaved changes.
 - **Last write wins.** There is no real-time co-editing. If two people edit the same document at once, the last save wins. Real-time collaboration (Yjs plus a websocket server) was the biggest feature I chose not to build.
 - **File upload converts to editable content** instead of storing attachments. It is the most useful product behaviour and needs no file storage service. Supported: .txt, .md, .docx up to 2 MB.
@@ -69,7 +70,7 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
 
 - Real-time collaboration, presence and cursors
 - Comments, suggestions and version history
-- Real authentication and user sign-up
+- Email notifications for shares, and domain restrictions for sign-in
 - Images, tables and links in the editor
 - Export to PDF or Word (Markdown and HTML export are included)
 
@@ -79,4 +80,4 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
 2. Conflict detection: send `updatedAt` with each save and warn if someone else saved first
 3. Export to PDF
 4. Rate limiting on the API
-5. Real auth (for example Auth.js with email magic links)
+5. Restrict Google sign-in to the company domain and turn off demo accounts in production

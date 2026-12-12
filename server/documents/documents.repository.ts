@@ -103,11 +103,6 @@ export async function deleteDocumentRow(id: string) {
   await (await db()).query(`DELETE FROM documents WHERE id = $1`, [id]);
 }
 
-export async function findUserIdByEmail(email: string): Promise<string | null> {
-  const { rows } = await (await db()).query(`SELECT id FROM users WHERE lower(email) = lower($1)`, [email]);
-  return rows[0]?.id ?? null;
-}
-
 export async function upsertShare(documentId: string, userId: string, role: ShareRole) {
   await (await db()).query(
     `INSERT INTO document_shares (document_id, user_id, role) VALUES ($1, $2, $3)

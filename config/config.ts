@@ -3,9 +3,6 @@
 export const APP_NAME = "Ajaia Docs";
 export const DEFAULT_DOC_TITLE = "Untitled document";
 
-// Session (mocked auth)
-export const SESSION_COOKIE = "ajaia_uid";
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 // Documents
 export const MAX_TITLE_LENGTH = 200;

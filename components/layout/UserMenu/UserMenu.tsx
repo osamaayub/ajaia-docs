@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { User } from "@/types";
-import { api, endpoints } from "@/lib/api-client";
+import { signOut } from "next-auth/react";
 import { Avatar } from "@/components/ui";
 
 export function UserMenu({ user }: { user: User }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -18,11 +16,7 @@ export function UserMenu({ user }: { user: User }) {
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
 
-  async function signOut() {
-    await api.del(endpoints.session).catch(() => {});
-    router.push("/login");
-    router.refresh();
-  }
+  const handleSignOut = () => signOut({ redirectTo: "/login" });
 
   return (
     <div ref={ref} className="relative">
@@ -44,8 +38,8 @@ export function UserMenu({ user }: { user: User }) {
             <p className="text-xs text-muted">{user.email}</p>
           </div>
           <hr className="my-1 border-line" />
-          <button role="menuitem" type="button" onClick={signOut} className="w-full rounded-md px-2.5 py-2 text-left text-sm hover:bg-desk">
-            Switch user
+          <button role="menuitem" type="button" onClick={handleSignOut} className="w-full rounded-md px-2.5 py-2 text-left text-sm hover:bg-desk">
+            Sign out or switch account
           </button>
         </div>
       )}

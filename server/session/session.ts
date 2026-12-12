@@ -1,14 +1,15 @@
 import "server-only";
-import { cookies } from "next/headers";
-import { findSeedUser, type User } from "@/lib/users";
+import { auth } from "@/server/auth";
+import { findUserById } from "@/server/users";
 import { HttpError } from "@/server/http";
-import { SESSION_COOKIE } from "@/config";
+import type { User } from "@/types";
 
-export { SESSION_COOKIE };
-
+/** The signed-in user, read from the Auth.js session and confirmed against the database. */
 export async function getCurrentUser(): Promise<User | null> {
-  const store = await cookies();
-  return findSeedUser(store.get(SESSION_COOKIE)?.value);
+  const session = await auth();
+  const id = session?.user?.id;
+  if (!id) return null;
+  return findUserById(id);
 }
 
 export async function requireUser(): Promise<User> {

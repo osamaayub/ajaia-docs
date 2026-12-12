@@ -20,7 +20,9 @@
 | CI workflow | `.github/workflows/ci.yml` |
 | Screenshots and demo GIF | `screenshots/`: login, home with templates (grid and list), editor with outline, Format menu, share dialog, shared with me, view-only, shortcuts, and `demo.gif` (create, format, share, open as Bob) |
 
-## Test accounts
+## Sign-in and test accounts
+
+**Sign in with Google** is available when its OAuth client is configured (see README). For quick review, use the demo accounts below.
 
 No passwords. Pick a user on the login page:
 
@@ -28,7 +30,7 @@ No passwords. Pick a user on the login page:
 - Bob Smith: bob@ajaia.test
 - Carol Lee: carol@ajaia.test
 
-Quick review path: sign in as Alice, create a blank document, format some text, and click **Share** to add bob@ajaia.test. Open the avatar menu, click "Switch user", sign in as Bob, choose "Shared with me" in the owner filter, and open the document.
+Quick review path: sign in as Alice, create a blank document, format some text, and click **Share** to add bob@ajaia.test. Open the avatar menu, click "Sign out or switch account", sign in as Bob, choose "Shared with me" in the owner filter, and open the document.
 
 ## Status
 
@@ -49,10 +51,10 @@ Quick review path: sign in as Alice, create a blank document, format some text, 
 **Not built (intentional scope cuts)**
 - Real-time co-editing (last save wins)
 - Comments, version history, PDF export
-- Real authentication
+- Email notifications when something is shared
 
 **Next 2 to 4 hours**
 1. Version history with restore
 2. Warn when someone else saved first (conflict detection)
 3. Export to PDF
-4. Rate limiting on the API and real authentication
+4. Rate limiting on the API, and restricting sign-in to the company domain

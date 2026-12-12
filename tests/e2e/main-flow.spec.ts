@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function signInAs(page: Page, name: string) {
+  await page.context().clearCookies(); // sign out any previous user
   await page.goto("/login");
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await expect(page).toHaveURL("/");

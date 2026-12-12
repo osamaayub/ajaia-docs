@@ -11,6 +11,7 @@ import {
   updateDocument,
 } from "@/server/documents";
 import { db } from "@/server/db";
+import { upsertUserByEmail } from "@/server/users";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 
@@ -49,10 +50,19 @@ describe.skipIf(!hasDb)("document sharing (integration)", () => {
     await expect(getDocument(id, "u_bob")).rejects.toMatchObject({ status: 404 });
   });
 
-  it("rejects sharing with unknown users or the owner", async () => {
+  it("invites unknown emails and rejects sharing with the owner", async () => {
     const id = await createDocument("u_alice", "Edge cases", "");
     created.push(id);
-    await expect(shareDocument(id, "u_alice", "nobody@ajaia.test", "viewer")).rejects.toMatchObject({ status: 404 });
+    const email = `new-${Date.now()}@example.com`;
+    await shareDocument(id, "u_alice", email, "viewer");
+    // The invited person signs in later (for example with Google) and keeps their access.
+    const user = await upsertUserByEmail(email.toUpperCase(), "New Person");
+    expect(user.email).toBe(email);
+    expect((await getDocument(id, user.id)).role).toBe("viewer");
+    expect((await listDocuments(user.id)).shared.map((d) => d.id)).toContain(id);
     await expect(shareDocument(id, "u_alice", "alice@ajaia.test", "viewer")).rejects.toMatchObject({ status: 400 });
+    const pool = await db();
+    await pool.query("DELETE FROM document_shares WHERE user_id = $1", [user.id]);
+    await pool.query("DELETE FROM users WHERE id = $1", [user.id]);
   });
 });

@@ -5,6 +5,7 @@ import { documentIdSchema } from "@/lib/validation";
 import { HttpError } from "@/server/http";
 import type { DocDetail, DocLists } from "@/types";
 import { sanitizeDocumentHtml } from "@/lib/sanitize";
+import { findOrInviteUserByEmail } from "@/server/users";
 import * as repo from "./documents.repository";
 
 function parseId(id: string): string {
@@ -61,10 +62,10 @@ export async function deleteDocument(rawId: string, userId: string) {
 
 export async function shareDocument(rawId: string, userId: string, email: string, role: ShareRole) {
   const doc = await authorize(rawId, userId, "share", "Only the owner can share this document");
-  const targetId = await repo.findUserIdByEmail(email);
-  if (!targetId) throw new HttpError(404, `No user found with email ${email}`);
-  if (targetId === doc.ownerId) throw new HttpError(400, "You already own this document");
-  await repo.upsertShare(doc.id, targetId, role);
+  // Unknown emails become invited users; they see the document once they sign in with that email.
+  const target = await findOrInviteUserByEmail(email);
+  if (target.id === doc.ownerId) throw new HttpError(400, "You already own this document");
+  await repo.upsertShare(doc.id, target.id, role);
 }
 
 export async function unshareDocument(rawId: string, userId: string, targetUserId: string) {
