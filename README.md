@@ -165,6 +165,31 @@ Google sign-in is **enabled on the live app**: open https://ajaia-docs-wine-sigm
 
 If the two Google variables are missing, the button is hidden and only the demo accounts are offered.
 
+### Google secrets
+
+| Variable | Where the value comes from |
+| --- | --- |
+| `AUTH_GOOGLE_ID` | The **Client ID** of your OAuth client (ends in `.apps.googleusercontent.com`). |
+| `AUTH_GOOGLE_SECRET` | The **Client secret** of the same client. Google shows it in full only when it is created, so copy it then. |
+| `AUTH_SECRET` | Not from Google. Generate your own with `openssl rand -base64 32` (or `npx auth secret`). |
+
+**Local development:** copy `.env.example` to `.env.local` and fill in the values.
+
+```bash
+AUTH_SECRET="your-generated-secret"
+AUTH_GOOGLE_ID="your-client-id.apps.googleusercontent.com"
+AUTH_GOOGLE_SECRET="your-client-secret"
+```
+
+**Vercel:** open the project, go to **Settings > Environment Variables**, add the same three names for **Production**, mark the two secrets as **Sensitive**, then redeploy. New values only apply to new deployments.
+
+**Keep them safe**
+
+- Never commit real values. `.env.local` is in `.gitignore`, and `.env.example` holds empty placeholders only.
+- Never prefix these names with `NEXT_PUBLIC_`, which would send the value to the browser.
+- If a client secret leaks, add a new one to the OAuth client, update the variable, redeploy, then delete the old secret.
+- Changing `AUTH_SECRET` signs everyone out.
+
 ## Deploy to Vercel
 
 1. Import the GitHub repository in Vercel (preset: Next.js, no build settings to change).
