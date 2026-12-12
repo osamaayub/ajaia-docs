@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildMenus, type MenuContext, type MenuItem } from "@/components/editor/MenuBar/menus";
+import { buildMenus, type MenuContext, type MenuEntry, type MenuItem } from "@/components/editor/MenuBar/menus";
 
 const actions = new Proxy({}, { get: () => vi.fn() }) as MenuContext["actions"];
-const items = (ctx: Omit<MenuContext, "actions">) =>
-  buildMenus({ ...ctx, actions })
-    .flatMap((m) => m.items)
-    .filter((i): i is MenuItem => i !== "separator");
+const flatten = (entries: MenuEntry[]): MenuItem[] =>
+  entries.flatMap((i) => (i === "separator" ? [] : [i, ...flatten(i.submenu ?? [])]));
+const items = (ctx: Omit<MenuContext, "actions">) => flatten(buildMenus({ ...ctx, actions }).flatMap((m) => m.items));
 const byId = (list: MenuItem[], id: string) => list.find((i) => i.id === id);
 
 describe("document menus", () => {
@@ -13,6 +12,17 @@ describe("document menus", () => {
     expect(buildMenus({ canEdit: true, isOwner: true, actions }).map((m) => m.label)).toEqual([
       "File", "Edit", "View", "Insert", "Format", "Tools", "Extensions", "Help",
     ]);
+  });
+
+  it("offers File > New with a blank document and templates, like a word processor", () => {
+    const list = items({ canEdit: true, isOwner: true });
+    expect(byId(list, "new")?.submenu).toBeDefined();
+    for (const id of ["new-document", "new-meeting-notes", "open", "copy", "details"]) expect(byId(list, id)).toBeDefined();
+  });
+
+  it("lets a viewer start a new document or take a copy", () => {
+    const viewer = items({ canEdit: false, isOwner: false });
+    for (const id of ["new-document", "open", "copy", "details"]) expect(byId(viewer, id)?.disabled).toBeFalsy();
   });
 
   it("only offers delete to the owner", () => {

@@ -6,6 +6,7 @@ import { Icon } from "../Icon";
 
 const SHORTCUTS: [string, string][] = [
   ["Save now", "Ctrl+S"],
+  ["Open a document", "Ctrl+O"],
   ["Bold / Italic / Underline", "Ctrl+B / I / U"],
   ["Strikethrough", "Ctrl+Shift+S"],
   ["Highlight", "Ctrl+Shift+H"],

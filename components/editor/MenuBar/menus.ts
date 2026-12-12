@@ -1,3 +1,5 @@
+import { DOC_TEMPLATES, type DocTemplate } from "@/config/templates";
+
 // Builds the File / Edit / Insert / Format / Help menus from what the user may do.
 // Pure function, so menu rules can be unit tested without a browser.
 
@@ -8,6 +10,8 @@ export interface MenuItem {
   disabled?: boolean;
   checked?: boolean;
   onSelect: () => void;
+  /** Nested items, shown in a fly-out to the right. */
+  submenu?: MenuEntry[];
 }
 export type MenuEntry = MenuItem | "separator";
 export interface Menu {
@@ -21,6 +25,10 @@ export interface MenuContext {
   isOwner: boolean;
   actions: {
     newDocument: () => void;
+    newFromTemplate: (template: DocTemplate) => void;
+    openDocument: () => void;
+    makeCopy: () => void;
+    details: () => void;
     importAsNew: () => void;
     insertFile: () => void;
     rename: () => void;
@@ -56,19 +64,42 @@ export interface MenuContext {
 
 export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = false, zoom = 100 }: MenuContext): Menu[] {
   const ro = !canEdit;
+  const noop = () => {};
   const file: MenuEntry[] = [
-    { id: "new", label: "New document", onSelect: a.newDocument },
+    {
+      id: "new",
+      label: "New",
+      onSelect: noop,
+      submenu: [
+        { id: "new-document", label: "Document", onSelect: a.newDocument },
+        "separator",
+        ...DOC_TEMPLATES.map((t) => ({ id: `new-${t.id}`, label: `From template: ${t.name}`, onSelect: () => a.newFromTemplate(t) })),
+      ],
+    },
+    { id: "open", label: "Open", shortcut: "Ctrl+O", onSelect: a.openDocument },
+    { id: "copy", label: "Make a copy", onSelect: a.makeCopy },
     { id: "import", label: "Import file as new document", onSelect: a.importAsNew },
     "separator",
     { id: "share", label: "Share", onSelect: a.share },
-    "separator",
-    { id: "export-md", label: "Download as Markdown (.md)", onSelect: a.exportMarkdown },
-    { id: "export-html", label: "Download as web page (.html)", onSelect: a.exportHtml },
-    { id: "print", label: "Print", shortcut: "Ctrl+P", onSelect: a.print },
+    {
+      id: "download",
+      label: "Download",
+      onSelect: noop,
+      submenu: [
+        { id: "export-md", label: "Markdown (.md)", onSelect: a.exportMarkdown },
+        { id: "export-html", label: "Web page (.html)", onSelect: a.exportHtml },
+        { id: "export-pdf", label: "PDF (through the print dialog)", onSelect: a.print },
+      ],
+    },
     "separator",
     { id: "rename", label: "Rename", disabled: ro, onSelect: a.rename },
   ];
   if (isOwner) file.push({ id: "delete", label: "Move to trash", onSelect: a.deleteDocument });
+  file.push(
+    "separator",
+    { id: "details", label: "Details", onSelect: a.details },
+    { id: "print", label: "Print", shortcut: "Ctrl+P", onSelect: a.print },
+  );
 
   return [
     { id: "file", label: "File", items: file },
@@ -134,7 +165,7 @@ export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = fals
       label: "Tools",
       items: [
         { id: "tools-spelling", label: "Spelling and grammar", disabled: true, onSelect: () => {} },
-        { id: "tools-wordcount", label: "Word count", shortcut: "Ctrl+Shift+C", disabled: true, onSelect: () => {} },
+        { id: "tools-wordcount", label: "Word count", onSelect: a.details },
       ],
     },
     {

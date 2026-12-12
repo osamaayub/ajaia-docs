@@ -123,6 +123,40 @@ test("menu bar, shortcuts help and list view work", async ({ page }) => {
   await expect(page).toHaveURL("/");
 });
 
+test("File > New opens a blank document in a new tab, and Make a copy and Open work", async ({ page }) => {
+  await signInAs(page, "Alice Khan");
+  await page.getByRole("button", { name: /Blank document/ }).click();
+  await expect(page.getByLabel("Document content")).toBeVisible();
+
+  await page.getByRole("menuitem", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: "New", exact: true }).hover();
+  const [fresh] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.getByRole("menuitem", { name: "Document", exact: true }).click(),
+  ]);
+  await expect(fresh.getByLabel("Document title")).toHaveValue("Untitled document");
+  // The cursor is already on the page, so typing works without clicking.
+  await expect(fresh.getByLabel("Document content")).toBeFocused();
+  await expect(fresh.getByRole("group", { name: "Start with a template" })).toBeVisible();
+  await fresh.keyboard.type("Typed straight away");
+  await expect(fresh.getByRole("group", { name: "Start with a template" })).toHaveCount(0);
+  await expect(fresh.getByText("Saved", { exact: true })).toBeVisible();
+
+  await fresh.getByRole("menuitem", { name: "File" }).click();
+  const [copy] = await Promise.all([
+    fresh.waitForEvent("popup"),
+    fresh.getByRole("menuitem", { name: "Make a copy" }).click(),
+  ]);
+  await expect(copy.getByLabel("Document title")).toHaveValue("Copy of Untitled document");
+  await expect(copy.locator(".doc-content")).toContainText("Typed straight away");
+
+  await copy.keyboard.press("Control+o");
+  const picker = copy.getByRole("dialog", { name: "Open a document" });
+  await picker.getByLabel("Search your documents").fill("Untitled");
+  await picker.getByRole("link").first().click();
+  await expect(picker).toHaveCount(0);
+});
+
 test("signs out from the account menu", async ({ page }) => {
   await signInAs(page, "Alice Khan");
   await page.getByRole("button", { name: /Account: Alice Khan/ }).click();

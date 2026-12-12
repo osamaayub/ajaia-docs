@@ -3,21 +3,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import type { DocDetail, ShareInfo, User } from "@/types";
-import { ACCEPTED_FILE_INPUT, DEFAULT_DOC_TITLE } from "@/config";
+import { ACCEPTED_FILE_INPUT, DEFAULT_DOC_TITLE, MAX_TITLE_LENGTH } from "@/config";
+import { DOC_TEMPLATES } from "@/config/templates";
 import { can } from "@/lib/access";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { downloadText, htmlToMarkdown, safeFilename, toHtmlDocument } from "@/lib/export";
 import { useAutosave } from "@/hooks";
 import { AppHeader, UserMenu } from "@/components/layout";
 import { Alert, AvatarStack, ConfirmDialog, Icon, RoleBadge, ShortcutsDialog, Skeleton, useToast } from "@/components/ui";
+import { DetailsDialog } from "../DetailsDialog";
 import { DocumentOutline } from "../DocumentOutline";
 import { EditorHeader } from "../EditorHeader";
 import { createExtensions } from "../extensions";
 import { LinkDialog } from "../LinkDialog";
 import { EditorToolbar } from "../EditorToolbar";
 import { MenuBar, buildMenus } from "../MenuBar";
+import { OpenDialog } from "../OpenDialog";
 import { SaveIndicator } from "../SaveIndicator";
 import { SharePanel } from "../SharePanel";
 
@@ -84,6 +87,10 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
   const [zoom, setZoom] = useState(100);
   const [outlineOpen, setOutlineOpen] = useState(true);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [showOpen, setShowOpen] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  // A blank document opens with the cursor on the page, ready for typing.
+  const startsBlank = doc.content === "" || doc.content === "<p></p>";
   const titleRef = useRef<HTMLInputElement>(null);
   const insertInput = useRef<HTMLInputElement>(null);
   const importInput = useRef<HTMLInputElement>(null);
@@ -104,6 +111,7 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
     content: doc.content,
     editable: canEdit,
     immediatelyRender: false,
+    autofocus: canEdit && startsBlank ? "start" : false,
     editorProps: { attributes: { class: "doc-content focus:outline-none", "aria-label": "Document content" } },
     onCreate: ({ editor: e }) => {
       lastSavedHtml.current = e.getHTML();
@@ -118,6 +126,8 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
     },
   });
 
+  const isBlank = useEditorState({ editor, selector: ({ editor: e }) => e?.isEmpty ?? false });
+
   // Shortcuts that the browser would otherwise take: save, clear formatting, shortcut help.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -125,6 +135,9 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
       if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
         autosave.flush();
+      } else if (mod && e.key.toLowerCase() === "o") {
+        e.preventDefault();
+        setShowOpen(true);
       } else if (mod && e.key === "\\" && canEdit) {
         e.preventDefault();
         editor?.chain().focus().unsetAllMarks().clearNodes().run();
@@ -185,20 +198,35 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
     [router, toast],
   );
 
+  // Like a word processor, new documents open in their own tab. The tab is opened before the
+  // request so the browser does not block it; if it is blocked anyway, this tab navigates.
+  const createInNewTab = useCallback(
+    async (body: { title: string; content?: string }) => {
+      const tab = window.open("about:blank", "_blank");
+      if (tab) tab.opener = null;
+      try {
+        const { id } = await api.post<{ id: string }>(endpoints.documents, body);
+        if (tab) tab.location.replace(`/docs/${id}`);
+        else router.push(`/docs/${id}`);
+      } catch (e) {
+        tab?.close();
+        toast(errorMessage(e), "error");
+      }
+    },
+    [router, toast],
+  );
+
   const menus = useMemo(() => {
     const c = () => editor?.chain().focus();
     return buildMenus({
       canEdit,
       isOwner,
       actions: {
-        newDocument: async () => {
-          try {
-            const { id } = await api.post<{ id: string }>(endpoints.documents, { title: DEFAULT_DOC_TITLE });
-            router.push(`/docs/${id}`);
-          } catch (e) {
-            toast(errorMessage(e), "error");
-          }
-        },
+        newDocument: () => createInNewTab({ title: DEFAULT_DOC_TITLE }),
+        newFromTemplate: (t) => createInNewTab({ title: t.title, content: t.html }),
+        openDocument: () => setShowOpen(true),
+        makeCopy: () => createInNewTab({ title: `Copy of ${title}`.slice(0, MAX_TITLE_LENGTH), content: editor?.getHTML() }),
+        details: () => setShowDetails(true),
         importAsNew: () => importInput.current?.click(),
         insertFile: () => insertInput.current?.click(),
         rename: () => {
@@ -234,7 +262,7 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
       outlineVisible: outlineOpen,
       zoom,
     });
-  }, [editor, canEdit, isOwner, router, toast, exportAs, outlineOpen, zoom]);
+  }, [editor, canEdit, isOwner, exportAs, outlineOpen, zoom, title, createInNewTab]);
 
   const toolbarUi = useMemo(() => ({ openLink: () => setLinkOpen(true), print: () => window.print() }), []);
 
@@ -370,6 +398,21 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
           )}
           <article className="min-h-[1056px] bg-sheet px-6 py-10 shadow-[var(--shadow-sheet)] sm:px-[96px] sm:py-[96px] print:min-h-0 print:p-0 print:shadow-none">
             <EditorContent editor={editor} />
+            {canEdit && editor && isBlank && (
+              <div aria-label="Start with a template" role="group" className="mt-6 flex flex-wrap justify-center gap-2 print:hidden">
+                {DOC_TEMPLATES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => editor.chain().focus().setContent(t.html, { emitUpdate: true }).run()}
+                    className="flex items-center gap-2 rounded-full border border-line bg-sheet px-4 py-2 text-sm text-ink-soft hover:bg-black/5"
+                  >
+                    <Icon name="outline" size={16} />
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </article>
         </div>
       </div>
@@ -416,6 +459,10 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
         }}
         onClose={() => setLinkOpen(false)}
       />
+      <OpenDialog open={showOpen} currentId={doc.id} onUpload={() => importInput.current?.click()} onClose={() => setShowOpen(false)} />
+      {editor && showDetails && (
+        <DetailsDialog editor={editor} title={title} ownerName={doc.ownerName} role={doc.role} updatedAt={doc.updatedAt} onClose={() => setShowDetails(false)} />
+      )}
       <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
       <ConfirmDialog
         open={confirmDelete}

@@ -34,7 +34,7 @@ Built for the Ajaia **AI-Native Full Stack Developer** assignment.
 
 ## Try it in 1 minute
 
-1. Open https://ajaia-docs-wine-sigma.vercel.app and choose a **demo account** (no password), or **Sign in with Google** if it is enabled.
+1. Open https://ajaia-docs-wine-sigma.vercel.app and **Sign in with Google**, or choose a **demo account** (no password).
 2. Click **Blank document** or a template, type a heading, and try **bold**, lists and alignment. The status next to the title changes to **Saved**.
 3. Click **Share** (top right), add `bob@ajaia.test`, and choose **Can view** or **Can edit**.
 4. Open your avatar menu (top right), choose **Switch account**, and sign in as **Bob Smith**.
@@ -143,13 +143,27 @@ See [`.env.example`](.env.example). Never commit `.env.local`.
 
 ## Google sign-in setup
 
-1. In [Google Cloud Console > Credentials](https://console.cloud.google.com/apis/credentials), click **Create credentials > OAuth client ID**, type **Web application**. If asked, set up the OAuth consent screen first (External, your app name and email).
-2. Under **Authorized redirect URIs** add:
-   - `https://ajaia-docs-wine-sigma.vercel.app/api/auth/callback/google` (or your own domain)
-   - `http://localhost:3000/api/auth/callback/google` for local development
-3. Put the client ID and secret into `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` (in `.env.local`, or in Vercel > Settings > Environment Variables) and redeploy.
+Google sign-in is **enabled on the live app**: open https://ajaia-docs-wine-sigma.vercel.app/login and click **Sign in with Google**. The demo accounts below the button work without a Google account.
 
-Without these variables the Google button is hidden and the demo accounts still work.
+**What happens on sign-in**
+
+- Google always shows its account chooser, so you can switch between accounts.
+- Only a Google account with a verified email is accepted.
+- The first sign-in creates your user. Later sign-ins are matched by email.
+- Documents already shared with that email appear under **Shared with me**.
+- The session is a signed, httpOnly cookie that lasts 7 days. Sign out from the avatar menu.
+
+**Set it up for your own deployment**
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), set up the **OAuth consent screen** (External, app name and support email). While its publishing status is **Testing**, only the addresses listed under **Test users** can sign in; publish the app to allow any Google account.
+2. Click **Create credentials > OAuth client ID** and choose **Web application**.
+3. Under **Authorized redirect URIs** add both:
+   - `https://YOUR-DOMAIN/api/auth/callback/google`
+   - `http://localhost:3000/api/auth/callback/google` (local development)
+4. Set `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `AUTH_SECRET` in `.env.local`, or in Vercel > Settings > Environment Variables.
+5. Restart the dev server, or redeploy on Vercel.
+
+If the two Google variables are missing, the button is hidden and only the demo accounts are offered.
 
 ## Deploy to Vercel
 
