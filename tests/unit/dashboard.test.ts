@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectDocuments } from "@/components/dashboard/Dashboard/Dashboard";
+import { selectDocuments } from "@/components/dashboard/Dashboard/selectDocuments";
 import type { DocLists, DocSummary } from "@/types";
 
 const doc = (id: string, title: string, updatedAt: string, role: DocSummary["role"], preview = ""): DocSummary => ({
