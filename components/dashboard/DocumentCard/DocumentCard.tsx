@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { DocSummary } from "@/types";
 import { can } from "@/lib/access";
 import { formatUpdated } from "@/lib/format";
-import { Icon, Menu, PageThumbnail, type MenuAction } from "@/components/ui";
+import { Icon, Menu, PageThumbnail, type MenuAction, ROLE_LABELS } from "@/components/ui";
 
 export interface DocActions {
   onRename?: (doc: DocSummary) => void;
@@ -48,7 +48,7 @@ export function DocumentCard({ doc, ...actions }: { doc: DocSummary } & DocActio
               </span>
             )}
             <span className="min-w-0 flex-1 truncate">
-              {shared ? `${doc.ownerName} · ${doc.role === "editor" ? "Can edit" : "Can view"}` : `Edited ${formatUpdated(doc.updatedAt)}`}
+              {shared ? `${doc.ownerName} · ${ROLE_LABELS[doc.role]}` : `Edited ${formatUpdated(doc.updatedAt)}`}
             </span>
             <span onClick={(e) => e.preventDefault()}>
               <Menu label={`More actions for ${doc.title}`} trigger={<Icon name="more" size={18} />} actions={docMenuActions(doc, actions)} />

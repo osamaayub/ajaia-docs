@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { ShareInfo, ShareRole } from "@/types";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { SEED_USERS } from "@/lib/users";
-import { Alert, Avatar, Button, Icon, useToast } from "@/components/ui";
+import { Alert, Avatar, Button, Icon, ROLE_LABELS, useToast } from "@/components/ui";
 
 interface Props {
   docId: string;
@@ -19,8 +19,11 @@ interface Props {
 
 const ROLE_OPTIONS: { value: ShareRole; label: string }[] = [
   { value: "editor", label: "Can edit" },
+  { value: "commenter", label: "Can comment" },
   { value: "viewer", label: "Can view" },
 ];
+
+const ROLE_TOASTS: Record<ShareRole, string> = { editor: "can now edit", commenter: "can now comment", viewer: "can now only view" };
 
 const selectClass = "h-8 rounded-md border border-line bg-sheet px-2 text-[13px] focus:border-accent focus:outline-none";
 
@@ -33,12 +36,13 @@ export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwne
 
   const suggestions = SEED_USERS.filter((u) => u.id !== ownerId && !shares.some((s) => s.userId === u.id));
 
-  async function run(action: () => Promise<{ shares: ShareInfo[] }>, success: string) {
+  async function run(action: () => Promise<{ shares: ShareInfo[]; emailed?: boolean }>, success: string) {
     setBusy(true);
     setError(null);
     try {
-      onChange((await action()).shares);
-      toast(success);
+      const result = await action();
+      onChange(result.shares);
+      toast(result.emailed ? `${success}. Email sent.` : success);
       return true;
     } catch (e) {
       setError(errorMessage(e));
@@ -144,7 +148,7 @@ export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwne
                       onChange={(e) =>
                         run(
                           () => api.post(endpoints.shares(docId), { email: s.email, role: e.target.value }),
-                          `${s.name} ${e.target.value === "editor" ? "can now edit" : "can now only view"}`,
+                          `${s.name} ${ROLE_TOASTS[e.target.value as ShareRole]}`,
                         )
                       }
                       className={selectClass}
@@ -163,7 +167,7 @@ export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwne
                     </button>
                   </span>
                 ) : (
-                  <span className="text-xs text-muted">{s.role === "editor" ? "Can edit" : "Can view"}</span>
+                  <span className="text-xs text-muted">{ROLE_LABELS[s.role]}</span>
                 )}
               </li>
             ))}

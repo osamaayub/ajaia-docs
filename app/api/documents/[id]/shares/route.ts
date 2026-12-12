@@ -1,15 +1,19 @@
 import { authedRoute, ok, readJson } from "@/server/route";
 import { HttpError } from "@/server/http";
 import { getDocument, shareDocument, unshareDocument } from "@/server/documents";
+import { appUrl, emailEnabled, sendShareEmail } from "@/server/email";
 import { shareSchema } from "@/lib/validation";
 
 type P = { id: string };
 
 export const POST = authedRoute<P>(async ({ req, user, params }) => {
   const { email, role } = shareSchema.parse(await readJson(req));
-  await shareDocument(params.id, user.id, email, role);
+  const { added, document } = await shareDocument(params.id, user.id, email, role);
+  const emailed = added
+    ? await sendShareEmail(added.email, { sharerName: user.name, title: document.title, role, url: `${appUrl(req.url)}/docs/${document.id}` })
+    : false;
   const doc = await getDocument(params.id, user.id);
-  return ok({ shares: doc.shares });
+  return ok({ shares: doc.shares, emailed, emailEnabled: emailEnabled() });
 });
 
 export const DELETE = authedRoute<P>(async ({ req, user, params }) => {

@@ -5,6 +5,21 @@ const turndown = new TurndownService({ headingStyle: "atx", bulletListMarker: "-
 turndown.addRule("underline", { filter: ["u"], replacement: (content) => content });
 turndown.addRule("strike", { filter: ["s", "del"], replacement: (content) => `~~${content}~~` });
 
+// Tables in the GitHub style. The first row is the header, as Markdown requires one.
+turndown.addRule("table", {
+  filter: "table",
+  replacement: (_content, node) => {
+    const rows = Array.from((node as HTMLElement).querySelectorAll("tr")).map((row) =>
+      Array.from(row.querySelectorAll("th, td")).map((cell) =>
+        turndown.turndown(cell.innerHTML).replace(/\s*\n\s*/g, " ").replace(/\|/g, "\\|"),
+      ),
+    );
+    if (!rows.length) return "";
+    const line = (cells: string[]) => `| ${cells.join(" | ")} |`;
+    return `\n\n${[line(rows[0]), line(rows[0].map(() => "---")), ...rows.slice(1).map(line)].join("\n")}\n\n`;
+  },
+});
+
 export function htmlToMarkdown(html: string): string {
   return turndown.turndown(html).trim() + "\n";
 }

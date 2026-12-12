@@ -118,3 +118,27 @@ body {
   to { transform: translateX(0); }
 }
 .animate-drawer-in { animation: drawer-in 180ms ease-out; }
+
+/* Images and tables. */
+:is(.doc-content, .doc-preview) img { max-width: 100%; height: auto; }
+:is(.doc-content, .doc-preview) img.ProseMirror-selectednode { outline: 3px solid var(--color-accent); }
+:is(.doc-content, .doc-preview) table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+:is(.doc-content, .doc-preview) th, :is(.doc-content, .doc-preview) td { border: 1px solid #bdc1c6; padding: 4px 8px; vertical-align: top; position: relative; }
+:is(.doc-content, .doc-preview) th { background: #f1f3f4; font-weight: 700; text-align: left; }
+:is(.doc-content, .doc-preview) .selectedCell { background: var(--color-accent-soft); }
+
+/* Suggestions (also in thumbnails and version previews). */
+:is(.doc-content, .doc-preview, .suggestion-insert) ins, ins.suggestion-insert { color: #137333; background: #e6f4ea; text-decoration: underline; }
+:is(.doc-content, .doc-preview) del[data-suggestion-id], del.suggestion-delete { color: #b3261e; background: #fce8e6; text-decoration: line-through; }
+
+/* Text with a comment on it. */
+.comment-anchor { background: #feefc3; border-bottom: 2px solid #f9ab00; cursor: pointer; }
+.comment-anchor.is-active { background: #fdd663; }
+
+/* Other people's cursors. */
+.collaboration-carets__caret { position: relative; margin: 0 -1px; border-left: 2px solid; border-right: 0; word-break: normal; pointer-events: none; }
+.collaboration-carets__label {
+  position: absolute; bottom: 100%; left: -2px; padding: 0 4px; border-radius: 4px 4px 4px 0;
+  font: 600 11px/1.5 var(--font-sans); color: #fff; white-space: nowrap; user-select: none;
+}
+@media print { .collaboration-carets__caret { display: none; } .comment-anchor { background: none; border: 0; } }

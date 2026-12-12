@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { DocLists, DocSummary, User } from "@/types";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { ACCEPTED_FILE_INPUT, DEFAULT_DOC_TITLE, PREFS_CHANGED_EVENT, SUPPORTED_IMPORT_LABEL, type DocTemplate } from "@/config";
@@ -17,20 +17,20 @@ import { StartStrip } from "../StartStrip";
 import { selectDocuments } from "./selectDocuments";
 
 
-export function Dashboard({ user, initialFilter = "all" }: { user: User; initialFilter?: DocFilter }) {
+const toFilter = (v: string | null): DocFilter => (v === "owned" || v === "shared" ? v : "all");
+
+export function Dashboard({ user }: { user: User }) {
   const router = useRouter();
+  const params = useSearchParams();
   const toast = useToast();
   const [lists, setLists] = useState<DocLists | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [filter, setFilterState] = useState<DocFilter>(initialFilter);
-  // Keep the filter in the URL so the main menu links and the back button work.
-  const setFilter = (f: DocFilter) => {
-    setFilterState(f);
-    router.replace(f === "all" ? "/" : `/?filter=${f}`, { scroll: false });
-  };
-  useEffect(() => setFilterState(initialFilter), [initialFilter]);
+  // The filter lives in the URL, so the main menu links and the back button work. Changing it
+  // only rewrites the address: the lists are already in the browser, so no server request is needed.
+  const filter = toFilter(params.get("filter"));
+  const setFilter = (f: DocFilter) => window.history.replaceState(null, "", f === "all" ? "/" : `/?filter=${f}`);
   const [query, setQuery] = useState("");
   const [sort, setSortState] = useState<DocSort>("modified");
   const [view, setViewState] = useState<DocView>("grid");

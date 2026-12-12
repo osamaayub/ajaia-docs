@@ -1,6 +1,6 @@
 import "server-only";
 import { MAX_TITLE_LENGTH, MAX_UPLOAD_BYTES, SUPPORTED_IMPORT_EXTENSIONS } from "@/config";
-import { docxToHtml, markdownToHtml, textToHtml } from "./converters";
+import { docxToHtml, markdownToHtml, textToHtml, type StoreImage } from "./converters";
 
 export class ImportError extends Error {}
 
@@ -15,7 +15,7 @@ export function titleFromFilename(filename: string): string {
 }
 
 /** Converts an uploaded file into HTML the editor can load. */
-export async function fileToHtml(filename: string, data: Buffer): Promise<string> {
+export async function fileToHtml(filename: string, data: Buffer, storeImage?: StoreImage): Promise<string> {
   if (data.byteLength > MAX_UPLOAD_BYTES) {
     throw new ImportError("File is too large. The limit is 2 MB.");
   }
@@ -27,7 +27,7 @@ export async function fileToHtml(filename: string, data: Buffer): Promise<string
       return markdownToHtml(data.toString("utf8"));
     case ".docx":
       try {
-        return await docxToHtml(data);
+        return await docxToHtml(data, storeImage);
       } catch {
         throw new ImportError("Could not read this .docx file. Is it a valid Word document?");
       }

@@ -3,15 +3,18 @@ import { expect, test, type Page } from "@playwright/test";
 async function signInAs(page: Page, name: string) {
   await page.context().clearCookies(); // sign out any previous user
   await page.goto("/login");
+  // The home page loads its list in the browser; once it has, the page responds to input.
+  const listed = page.waitForResponse((r) => r.url().endsWith("/api/documents") && r.request().method() === "GET");
   await page.getByRole("button", { name: new RegExp(name) }).click();
   await expect(page).toHaveURL("/");
+  await listed;
 }
 
 test("create, format, rename, persist, share and open as a viewer", async ({ page }) => {
   const title = `E2E ${Date.now()}`;
 
   await signInAs(page, "Alice Khan");
-  await page.getByRole("button", { name: /Blank document/ }).click();
+  await page.getByRole("region", { name: "Start a new document" }).getByRole("button", { name: "Blank document" }).click();
   await expect(page.getByLabel("Document content")).toBeVisible();
 
   const titleInput = page.getByLabel("Document title");
@@ -125,7 +128,7 @@ test("menu bar, shortcuts help and list view work", async ({ page }) => {
 
 test("File > New opens a blank document in a new tab, and Make a copy and Open work", async ({ page }) => {
   await signInAs(page, "Alice Khan");
-  await page.getByRole("button", { name: /Blank document/ }).click();
+  await page.getByRole("region", { name: "Start a new document" }).getByRole("button", { name: "Blank document" }).click();
   await expect(page.getByLabel("Document content")).toBeVisible();
 
   await page.getByRole("menuitem", { name: "File" }).click();

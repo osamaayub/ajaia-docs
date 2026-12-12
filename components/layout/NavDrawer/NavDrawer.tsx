@@ -96,7 +96,14 @@ export function NavDrawer({ open, onClose, onHelp, onSettings }: Props) {
               <li key={n.href}>
                 <Link
                   href={n.href}
-                  onClick={onClose}
+                  onClick={(e) => {
+                    // On the home page a filter is a change of address only: the documents are already loaded.
+                    if (pathname === "/" && n.filter !== "__templates" && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                      e.preventDefault();
+                      window.history.pushState(null, "", n.href);
+                    }
+                    onClose();
+                  }}
                   aria-current={active ? "page" : undefined}
                   className={`${item} ${active ? "bg-accent-soft font-medium text-accent-strong" : "text-ink hover:bg-black/5"}`}
                 >

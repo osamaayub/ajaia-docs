@@ -16,9 +16,13 @@ interface Props {
   ui: ToolbarUi;
   zoom: number;
   onZoom: (z: number) => void;
+  /** In Suggesting mode only text can change, so formatting is turned off. */
+  suggesting?: boolean;
 }
 
-export function EditorToolbar({ editor, ui, zoom, onZoom }: Props) {
+const ALLOWED_WHEN_SUGGESTING = new Set(["undo", "redo", "print"]);
+
+export function EditorToolbar({ editor, ui, zoom, onZoom, suggesting = false }: Props) {
   // Re-render only when an active or disabled state actually changes.
   const state = useEditorState({
     editor,
@@ -39,7 +43,9 @@ export function EditorToolbar({ editor, ui, zoom, onZoom }: Props) {
             <>
               <ZoomSelect zoom={zoom} onZoom={onZoom} />
               <Divider />
-              <BlockTypeSelect editor={editor} activeId={state.block} />
+              <fieldset disabled={suggesting} className="contents disabled:[&_button]:opacity-40">
+                <BlockTypeSelect editor={editor} activeId={state.block} />
+              </fieldset>
               <Divider />
             </>
           )}
@@ -48,7 +54,7 @@ export function EditorToolbar({ editor, ui, zoom, onZoom }: Props) {
               key={item.id}
               label={item.label}
               active={state.items[item.id]?.active}
-              disabled={state.items[item.id]?.disabled}
+              disabled={state.items[item.id]?.disabled || (suggesting && !ALLOWED_WHEN_SUGGESTING.has(item.id))}
               onClick={() => item.run(editor, ui)}
             >
               <Icon name={item.icon} />

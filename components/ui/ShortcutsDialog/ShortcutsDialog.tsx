@@ -20,6 +20,8 @@ const SHORTCUTS: [string, string][] = [
   ["Numbered / bulleted list", "Ctrl+Shift+7 / 8"],
   ["Clear formatting", "Ctrl+\\"],
   ["Undo / Redo", "Ctrl+Z / Ctrl+Shift+Z"],
+  ["Comment on selected text", "Ctrl+Alt+M"],
+  ["Version history", "Ctrl+Alt+Shift+H"],
   ["Keyboard shortcuts", "Ctrl+/"],
 ];
 

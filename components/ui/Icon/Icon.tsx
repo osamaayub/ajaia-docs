@@ -36,6 +36,9 @@ const PATHS = {
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c0-3.3 3.6-6 8-6s8 2.7 8 6",
   users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-3 2.9-5.5 6.5-5.5s6.5 2.5 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .8 3.5 2.7 3.5 5.2",
   arrowLeft: "M19 12H5M11 18l-6-6 6-6",
+  comment: "M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5",
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01",
+  table: "M4 5h16v14H4zM4 10h16M4 15h16M10 5v14",
 } as const;
 
 export type IconName = keyof typeof PATHS;
