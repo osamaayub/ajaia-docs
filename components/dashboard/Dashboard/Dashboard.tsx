@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { DocLists, DocSummary, User } from "@/types";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
-import { DEFAULT_DOC_TITLE, SUPPORTED_IMPORT_LABEL, type DocTemplate } from "@/config";
+import { DEFAULT_DOC_TITLE, PREFS_CHANGED_EVENT, SUPPORTED_IMPORT_LABEL, type DocTemplate } from "@/config";
+import { readPrefs, writePrefs } from "@/lib/prefs";
 import { AppHeader } from "@/components/layout";
 import { Alert, Button, ConfirmDialog, EmptyState, useToast } from "@/components/ui";
 import { DashboardToolbar, type DocFilter, type DocSort, type DocView } from "../DashboardToolbar";
@@ -14,7 +15,6 @@ import { SearchBar } from "../SearchBar";
 import { StartStrip } from "../StartStrip";
 import { selectDocuments } from "./selectDocuments";
 
-const VIEW_KEY = "ajaia-docs:view";
 
 export function Dashboard({ user, initialFilter = "all" }: { user: User; initialFilter?: DocFilter }) {
   const router = useRouter();
@@ -31,7 +31,7 @@ export function Dashboard({ user, initialFilter = "all" }: { user: User; initial
   };
   useEffect(() => setFilterState(initialFilter), [initialFilter]);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<DocSort>("modified");
+  const [sort, setSortState] = useState<DocSort>("modified");
   const [view, setViewState] = useState<DocView>("grid");
   const [pendingDelete, setPendingDelete] = useState<DocSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -52,18 +52,24 @@ export function Dashboard({ user, initialFilter = "all" }: { user: User; initial
     load();
   }, [load]);
 
-  // Remember grid or list view per browser (best effort; storage can be unavailable).
+  // Layout and sort come from Settings (per browser) and stay in sync when they change.
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(VIEW_KEY);
-      if (saved === "grid" || saved === "list") setViewState(saved);
-    } catch {}
+    const apply = () => {
+      const p = readPrefs();
+      setViewState(p.view);
+      setSortState(p.sort);
+    };
+    apply();
+    window.addEventListener(PREFS_CHANGED_EVENT, apply);
+    return () => window.removeEventListener(PREFS_CHANGED_EVENT, apply);
   }, []);
-  const setView = (v: DocView) => {
-    setViewState(v);
-    try {
-      localStorage.setItem(VIEW_KEY, v);
-    } catch {}
+  const setView = (view: DocView) => {
+    setViewState(view);
+    writePrefs({ view });
+  };
+  const setSort = (sort: DocSort) => {
+    setSortState(sort);
+    writePrefs({ sort });
   };
 
   const docs = useMemo(() => (lists ? selectDocuments(lists, filter, query, sort) : []), [lists, filter, query, sort]);

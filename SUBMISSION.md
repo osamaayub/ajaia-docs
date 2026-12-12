@@ -40,7 +40,7 @@ Quick review path: sign in as Alice, create a blank document, format some text, 
 - Import .txt, .md and .docx as a new document, or insert into the open document
 - Sharing by email with editor or viewer access, change access, remove access
 - Sign in with Google (when configured) or a demo account; sign out and switch account from the avatar menu
-- Main menu (☰) like Google Docs: All documents, Owned by me, Shared with me, keyboard shortcuts, sign out
+- Main menu (☰) like Google Docs: All documents, Owned by me, Shared with me, Templates, Settings, Help & feedback, Sign out, Source code
 - Owner filter (Owned by anyone, Owned by me, Shared with me); shared documents show a people icon, the owner and your access
 - Viewer access is read-only, enforced on the server
 - Postgres persistence (Neon), input validation, error messages

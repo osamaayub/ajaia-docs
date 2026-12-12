@@ -75,7 +75,7 @@ Sample files to try the import feature are in [`samples/`](samples): `kickoff.tx
 - Viewers get a read-only page and a notice. Editing commands are turned off, and the server rejects any edit anyway.
 
 ### Home screen
-- **Main menu** (☰) with All documents, Owned by me, Shared with me, keyboard shortcuts, sign out, and documentation
+- **Main menu** (☰), laid out like the Google Docs menu: All documents, Owned by me, Shared with me, Templates; Settings (default layout and sort, saved per browser), Help & feedback (shortcuts, docs, report a problem), Sign out; Source code; Documentation and Security links
 - Search by title or text, owner filter, grid or list view (remembered per browser), A to Z sort
 - Page thumbnails rendered from each document's real content
 - ⋮ menu on each document: Open in new tab, Rename, Remove (owner only, with a confirmation dialog)
@@ -92,6 +92,7 @@ Sample files to try the import feature are in [`samples/`](samples): `kickoff.tx
 | ![Editor](screenshots/3-editor.png) **Editor with outline** | ![Format menu](screenshots/4-format-menu.png) **Menus** |
 | ![Share](screenshots/5-share-dialog.png) **Share dialog** | ![View only](screenshots/7-view-only.png) **View-only access** |
 | ![Main menu](screenshots/10-main-menu.png) **Main menu** | ![Account menu](screenshots/9-account-menu.png) **Account menu and sign out** |
+| ![Settings](screenshots/11-settings.png) **Settings** | ![List view](screenshots/2-home-list-view.png) **List view** |
 
 More in [`screenshots/`](screenshots).
 
@@ -176,7 +177,7 @@ Nothing here needs a paid plan: Vercel Hobby and Neon Free are enough.
 | `tests/unit/link.test.ts` | Link input: adds https, rejects `javascript:` and `data:` links |
 | `tests/integration/sharing.test.ts` | Sharing on a real database: viewer, editor, revoke, invites matched on first sign-in |
 | `tests/integration/api.test.ts` | Real API routes: 401 without a session, create, rename, save and reload with formatting, validation, sanitizing, owned vs shared, 403 for viewers, import, health |
-| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload, share, open as a viewer; import and reject files; main menu, list view, templates, outline, menus, Ctrl+K link, shortcuts, delete; sign out |
+| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload, share, open as a viewer; import and reject files; main menu, settings, list view, templates, outline, menus, Ctrl+K link, shortcuts, delete; sign out |
 
 Integration and browser tests need `DATABASE_URL` and are skipped without it.
 
@@ -233,7 +234,7 @@ app/                          Pages and API routes (Next.js App Router)
 components/
   ui/                         Button, Avatar, RoleBadge, Alert, Toast, ConfirmDialog, EmptyState,
                               Skeleton, Icon, Menu, PageThumbnail, FileUploadButton, ShortcutsDialog
-  layout/                     AppHeader, NavDrawer (main menu), Logo, UserMenu
+  layout/                     AppHeader, NavDrawer (main menu), SettingsDialog, Logo, UserMenu
   auth/                       LoginForm (Google button and demo accounts)
   dashboard/                  Dashboard, SearchBar, StartStrip (templates), DashboardToolbar,
                               DocumentGrid, DocumentCard, DocumentRow, RenameDialog
@@ -243,7 +244,7 @@ components/
 config/                       Limits, file types, autosave delay, templates
 hooks/                        useAutosave (ordered, debounced saves with retry)
 lib/                          Shared by browser and server (no secrets, no database)
-  access/  validation/  sanitize/  export/  outline/  api-client/  users/  format/
+  access/  validation/  sanitize/  export/  outline/  prefs/  api-client/  users/  format/
 server/                       Server-only code (guarded with "server-only")
   auth/  session/  users/  documents/ (service + repository)  importers/  db/  route/  http/
 types/                        Shared TypeScript types

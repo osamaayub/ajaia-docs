@@ -6,12 +6,14 @@ import type { User } from "@/types";
 import { ShortcutsDialog } from "@/components/ui";
 import { Logo } from "../Logo";
 import { NavDrawer } from "../NavDrawer";
+import { SettingsDialog } from "../SettingsDialog";
 import { UserMenu } from "../UserMenu";
 
 /** Top bar for the home screen: main menu, logo, an optional centre slot (search), and the account menu. */
 export function AppHeader({ user, children }: { user: User; children?: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   return (
     <header className="sticky top-0 z-30 bg-sheet">
       <div className="flex h-16 items-center gap-2 px-2 sm:gap-4 sm:px-4">
@@ -31,9 +33,10 @@ export function AppHeader({ user, children }: { user: User; children?: ReactNode
         <UserMenu user={user} />
       </div>
       <Suspense fallback={null}>
-        <NavDrawer open={menuOpen} onClose={() => setMenuOpen(false)} onShortcuts={() => setShortcutsOpen(true)} />
+        <NavDrawer open={menuOpen} onClose={() => setMenuOpen(false)} onHelp={() => setShortcutsOpen(true)} onSettings={() => setSettingsOpen(true)} />
       </Suspense>
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </header>
   );
 }

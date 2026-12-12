@@ -19,7 +19,7 @@ export function StartStrip({ busy, importing, onCreate, onImport }: Props) {
   const input = useRef<HTMLInputElement>(null);
 
   return (
-    <section aria-label="Start a new document" className="bg-[#f1f3f4]">
+    <section id="templates" aria-label="Start a new document" className="scroll-mt-16 bg-[#f1f3f4]">
       <div className="mx-auto max-w-[1100px] px-4 py-5 sm:px-6">
         <h2 className="mb-3 text-base text-ink">Start a new document</h2>
         <div className="flex gap-4 overflow-x-auto pb-1">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { REPO_URL } from "@/config";
 import { Icon } from "../Icon";
 
 const SHORTCUTS: [string, string][] = [
@@ -54,6 +55,10 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
             </div>
           ))}
         </dl>
+        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4 text-sm">
+          <a href={`${REPO_URL}#readme`} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Read the documentation</a>
+          <a href={`${REPO_URL}/issues/new`} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Send feedback or report a problem</a>
+        </div>
       </div>
     </div>
   );

@@ -83,6 +83,16 @@ test("menu bar, shortcuts help and list view work", async ({ page }) => {
   await expect(page.getByText("Last modified")).toBeVisible();
   await page.getByRole("button", { name: "Grid view" }).click();
 
+  // Settings in the main menu change the layout right away and are remembered.
+  await page.getByRole("button", { name: "Main menu" }).click();
+  await page.getByRole("dialog", { name: "Main menu" }).getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("dialog", { name: "Settings" }).getByText("List", { exact: true }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("Last modified")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Last modified")).toBeVisible();
+  await page.getByRole("button", { name: "Grid view" }).click();
+
   // Start from a template.
   await page.getByRole("button", { name: "New document from template: Meeting notes" }).click();
   await expect(page.locator(".doc-content h1")).toHaveText("Meeting notes");
