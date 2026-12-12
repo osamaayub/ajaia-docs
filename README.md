@@ -8,7 +8,7 @@ Built for the Ajaia **AI-Native Full Stack Developer** assignment.
 | --- | --- |
 | **Live app** | https://ajaia-docs-wine-sigma.vercel.app |
 | **Source code** | https://github.com/osamaayub/ajaia-docs |
-| **Walkthrough video** | see [`VIDEO_URL.txt`](VIDEO_URL.txt) |
+| **Walkthrough video** | https://youtu.be/9b1sodconoA (4 min, unlisted) |
 | **Architecture note** | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 | **AI workflow note** | [`AI_WORKFLOW.md`](AI_WORKFLOW.md) |
 | **What is included** | [`SUBMISSION.md`](SUBMISSION.md) |
@@ -34,7 +34,7 @@ Built for the Ajaia **AI-Native Full Stack Developer** assignment.
 
 ## Try it in 1 minute
 
-1. Open https://ajaia-docs-wine-sigma.vercel.app and **Sign in with Google**, or choose a **demo account** (no password).
+1. Open https://ajaia-docs-wine-sigma.vercel.app and choose a **demo account** (no password), or **Sign in with Google** if it is enabled.
 2. Click **Blank document** or a template, type a heading, and try **bold**, lists and alignment. The status next to the title changes to **Saved**.
 3. Click **Share** (top right), add `bob@ajaia.test`, and choose **Can view** or **Can edit**.
 4. Open your avatar menu (top right), choose **Switch account**, and sign in as **Bob Smith**.
@@ -143,52 +143,13 @@ See [`.env.example`](.env.example). Never commit `.env.local`.
 
 ## Google sign-in setup
 
-Google sign-in is **enabled on the live app**: open https://ajaia-docs-wine-sigma.vercel.app/login and click **Sign in with Google**. The demo accounts below the button work without a Google account.
+1. In [Google Cloud Console > Credentials](https://console.cloud.google.com/apis/credentials), click **Create credentials > OAuth client ID**, type **Web application**. If asked, set up the OAuth consent screen first (External, your app name and email).
+2. Under **Authorized redirect URIs** add:
+   - `https://ajaia-docs-wine-sigma.vercel.app/api/auth/callback/google` (or your own domain)
+   - `http://localhost:3000/api/auth/callback/google` for local development
+3. Put the client ID and secret into `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` (in `.env.local`, or in Vercel > Settings > Environment Variables) and redeploy.
 
-**What happens on sign-in**
-
-- Google always shows its account chooser, so you can switch between accounts.
-- Only a Google account with a verified email is accepted.
-- The first sign-in creates your user. Later sign-ins are matched by email.
-- Documents already shared with that email appear under **Shared with me**.
-- The session is a signed, httpOnly cookie that lasts 7 days. Sign out from the avatar menu.
-
-**Set it up for your own deployment**
-
-1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), set up the **OAuth consent screen** (External, app name and support email). While its publishing status is **Testing**, only the addresses listed under **Test users** can sign in; publish the app to allow any Google account.
-2. Click **Create credentials > OAuth client ID** and choose **Web application**.
-3. Under **Authorized redirect URIs** add both:
-   - `https://YOUR-DOMAIN/api/auth/callback/google`
-   - `http://localhost:3000/api/auth/callback/google` (local development)
-4. Set `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `AUTH_SECRET` in `.env.local`, or in Vercel > Settings > Environment Variables.
-5. Restart the dev server, or redeploy on Vercel.
-
-If the two Google variables are missing, the button is hidden and only the demo accounts are offered.
-
-### Google secrets
-
-| Variable | Where the value comes from |
-| --- | --- |
-| `AUTH_GOOGLE_ID` | The **Client ID** of your OAuth client (ends in `.apps.googleusercontent.com`). |
-| `AUTH_GOOGLE_SECRET` | The **Client secret** of the same client. Google shows it in full only when it is created, so copy it then. |
-| `AUTH_SECRET` | Not from Google. Generate your own with `openssl rand -base64 32` (or `npx auth secret`). |
-
-**Local development:** copy `.env.example` to `.env.local` and fill in the values.
-
-```bash
-AUTH_SECRET="your-generated-secret"
-AUTH_GOOGLE_ID="your-client-id.apps.googleusercontent.com"
-AUTH_GOOGLE_SECRET="your-client-secret"
-```
-
-**Vercel:** open the project, go to **Settings > Environment Variables**, add the same three names for **Production**, mark the two secrets as **Sensitive**, then redeploy. New values only apply to new deployments.
-
-**Keep them safe**
-
-- Never commit real values. `.env.local` is in `.gitignore`, and `.env.example` holds empty placeholders only.
-- Never prefix these names with `NEXT_PUBLIC_`, which would send the value to the browser.
-- If a client secret leaks, add a new one to the OAuth client, update the variable, redeploy, then delete the old secret.
-- Changing `AUTH_SECRET` signs everyone out.
+Without these variables the Google button is hidden and the demo accounts still work.
 
 ## Deploy to Vercel
 
