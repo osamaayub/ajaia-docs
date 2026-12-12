@@ -71,7 +71,10 @@ export class SyncProvider {
   };
 
   private emit(status: Partial<SyncStatus>) {
-    this.status = { ...this.status, ...status };
+    const next = { ...this.status, ...status };
+    // Only a real change re-renders the page.
+    if (JSON.stringify(next) === JSON.stringify(this.status)) return;
+    this.status = next;
     this.listeners.forEach((l) => l());
   }
 

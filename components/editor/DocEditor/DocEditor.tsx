@@ -189,7 +189,7 @@ function EditorWorkspace({ session, user, onReload }: { session: DocumentSession
 
   // Someone created the shared state after we opened the saved copy: join it.
   useEffect(() => {
-    if (!collaborative && status.peers.length >= 0 && provider.hasSharedState) onReload();
+    if (!collaborative && provider.hasSharedState) onReload();
   }, [collaborative, status, provider, onReload]);
 
   useEffect(() => {

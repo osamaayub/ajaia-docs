@@ -42,7 +42,23 @@ export function createExtensions(canEdit: boolean, collab?: CollabOptions): Exte
     ...(collab
       ? [
           Collaboration.configure({ document: collab.provider.doc }),
-          CollaborationCaret.configure({ provider: collab.provider, user: collab.user }),
+          CollaborationCaret.configure({
+            provider: collab.provider,
+            user: collab.user,
+            // A name tag on each person's cursor. Hidden from screen readers, which would read it as text.
+            render: (user: { name: string; color: string }) => {
+              const caret = document.createElement("span");
+              caret.className = "collaboration-carets__caret";
+              caret.setAttribute("aria-hidden", "true");
+              caret.style.borderColor = user.color;
+              const label = document.createElement("span");
+              label.className = "collaboration-carets__label";
+              label.style.backgroundColor = user.color;
+              label.textContent = user.name;
+              caret.append(label);
+              return caret;
+            },
+          }),
         ]
       : []),
   ];

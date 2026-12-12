@@ -4,8 +4,6 @@ import { can, resolveRole } from "@/lib/access";
 import { documentIdSchema } from "@/lib/validation";
 import { HttpError } from "@/server/http";
 import type { SyncRequest, SyncResponse } from "@/types";
-import { findDocumentMeta, findSharesByDocument } from "./documents.repository";
-import { commentsStamp } from "./comments.repository";
 import * as repo from "./sync.repository";
 
 const notFound = () => new HttpError(404, "Document not found");
@@ -18,12 +16,13 @@ export async function syncDocument(rawId: string, userId: string, input: SyncReq
   const parsed = documentIdSchema.safeParse(rawId);
   if (!parsed.success) throw notFound();
   const id = parsed.data;
-  const meta = await findDocumentMeta(id);
-  const role = meta && resolveRole(meta.ownerId, await findSharesByDocument(id), userId);
+  const access = await repo.findSyncAccess(id, userId);
+  const role = access && resolveRole(access.ownerId, access.shareRole ? [{ userId, role: access.shareRole }] : [], userId);
   if (!role) throw notFound();
+  const editor = can(role, "edit");
 
   if (input.updates !== undefined) {
-    if (!can(role, "edit")) throw new HttpError(403, "You have view-only access to this document");
+    if (!editor) throw new HttpError(403, "You have view-only access to this document");
     const data = Buffer.from(input.updates, "base64");
     try {
       Y.decodeUpdate(new Uint8Array(data));
@@ -33,15 +32,14 @@ export async function syncDocument(rawId: string, userId: string, input: SyncReq
     await repo.appendUpdate(id, input.epoch, data, input.seed ?? false);
   }
 
-  if (input.leaving) {
-    await repo.deletePresence(id, input.clientId, userId);
-  } else {
-    const editor = can(role, "edit");
-    await repo.upsertPresence(id, input.clientId, userId, editor && (input.editing ?? false), editor ? (input.awareness ?? null) : null);
-  }
+  await repo.touchPresence(
+    id,
+    input.clientId,
+    userId,
+    input.leaving ? "leaving" : { editing: editor && (input.editing ?? false), awareness: editor ? (input.awareness ?? null) : null },
+  );
 
-  const { cursor, updates } = await repo.findUpdatesSince(id, input.since);
-  const [peers, stamp, latest] = await Promise.all([repo.findPeers(id, input.clientId), commentsStamp(id), findDocumentMeta(id)]);
-  if (!latest) throw notFound();
-  return { epoch: latest.epoch, cursor, updates, peers, title: latest.title, role, commentsStamp: stamp };
+  const state = await repo.readSyncState(id, input.clientId, input.since);
+  if (!state) throw notFound();
+  return { ...state, role };
 }

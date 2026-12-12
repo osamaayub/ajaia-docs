@@ -28,16 +28,20 @@ export function LinkDialog({ open, initialUrl, onApply, onRemove, onClose }: Pro
   const [url, setUrl] = useState(initialUrl);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  // Read through refs: the page re-renders while the dialog is open (for example when
+  // someone else edits), and that must not clear what is being typed.
+  const latest = useRef({ initialUrl, onClose });
+  latest.current = { initialUrl, onClose };
 
   useEffect(() => {
     if (!open) return;
-    setUrl(initialUrl);
+    setUrl(latest.current.initialUrl);
     setError(null);
     setTimeout(() => input.current?.select(), 0);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && latest.current.onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, initialUrl, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
