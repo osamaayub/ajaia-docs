@@ -1,0 +1,108 @@
+// Builds the File / Edit / Insert / Format / Help menus from what the user may do.
+// Pure function, so menu rules can be unit tested without a browser.
+
+export interface MenuItem {
+  id: string;
+  label: string;
+  shortcut?: string;
+  disabled?: boolean;
+  onSelect: () => void;
+}
+export type MenuEntry = MenuItem | "separator";
+export interface Menu {
+  id: string;
+  label: string;
+  items: MenuEntry[];
+}
+
+export interface MenuContext {
+  canEdit: boolean;
+  isOwner: boolean;
+  actions: {
+    newDocument: () => void;
+    importAsNew: () => void;
+    insertFile: () => void;
+    rename: () => void;
+    share: () => void;
+    exportMarkdown: () => void;
+    exportHtml: () => void;
+    deleteDocument: () => void;
+    undo: () => void;
+    redo: () => void;
+    selectAll: () => void;
+    horizontalRule: () => void;
+    bold: () => void;
+    italic: () => void;
+    underline: () => void;
+    strike: () => void;
+    paragraph: () => void;
+    heading: (level: 1 | 2 | 3) => void;
+    bulletList: () => void;
+    orderedList: () => void;
+    clearFormatting: () => void;
+    shortcuts: () => void;
+  };
+}
+
+export function buildMenus({ canEdit, isOwner, actions: a }: MenuContext): Menu[] {
+  const ro = !canEdit;
+  const file: MenuEntry[] = [
+    { id: "new", label: "New document", onSelect: a.newDocument },
+    { id: "import", label: "Import file as new document", onSelect: a.importAsNew },
+    "separator",
+    { id: "share", label: "Share", onSelect: a.share },
+    "separator",
+    { id: "export-md", label: "Download as Markdown (.md)", onSelect: a.exportMarkdown },
+    { id: "export-html", label: "Download as web page (.html)", onSelect: a.exportHtml },
+    "separator",
+    { id: "rename", label: "Rename", disabled: ro, onSelect: a.rename },
+  ];
+  if (isOwner) file.push({ id: "delete", label: "Move to trash", onSelect: a.deleteDocument });
+
+  return [
+    { id: "file", label: "File", items: file },
+    {
+      id: "edit",
+      label: "Edit",
+      items: [
+        { id: "undo", label: "Undo", shortcut: "Ctrl+Z", disabled: ro, onSelect: a.undo },
+        { id: "redo", label: "Redo", shortcut: "Ctrl+Shift+Z", disabled: ro, onSelect: a.redo },
+        "separator",
+        { id: "select-all", label: "Select all", shortcut: "Ctrl+A", onSelect: a.selectAll },
+      ],
+    },
+    {
+      id: "insert",
+      label: "Insert",
+      items: [
+        { id: "insert-file", label: "Content from a file (.txt, .md, .docx)", disabled: ro, onSelect: a.insertFile },
+        { id: "hr", label: "Horizontal line", disabled: ro, onSelect: a.horizontalRule },
+      ],
+    },
+    {
+      id: "format",
+      label: "Format",
+      items: [
+        { id: "bold", label: "Bold", shortcut: "Ctrl+B", disabled: ro, onSelect: a.bold },
+        { id: "italic", label: "Italic", shortcut: "Ctrl+I", disabled: ro, onSelect: a.italic },
+        { id: "underline", label: "Underline", shortcut: "Ctrl+U", disabled: ro, onSelect: a.underline },
+        { id: "strike", label: "Strikethrough", shortcut: "Ctrl+Shift+S", disabled: ro, onSelect: a.strike },
+        "separator",
+        { id: "paragraph", label: "Normal text", shortcut: "Ctrl+Alt+0", disabled: ro, onSelect: a.paragraph },
+        { id: "h1", label: "Heading 1", shortcut: "Ctrl+Alt+1", disabled: ro, onSelect: () => a.heading(1) },
+        { id: "h2", label: "Heading 2", shortcut: "Ctrl+Alt+2", disabled: ro, onSelect: () => a.heading(2) },
+        { id: "h3", label: "Heading 3", shortcut: "Ctrl+Alt+3", disabled: ro, onSelect: () => a.heading(3) },
+        "separator",
+        { id: "bullets", label: "Bulleted list", shortcut: "Ctrl+Shift+8", disabled: ro, onSelect: a.bulletList },
+        { id: "numbers", label: "Numbered list", shortcut: "Ctrl+Shift+7", disabled: ro, onSelect: a.orderedList },
+        "separator",
+        { id: "clear", label: "Clear formatting", shortcut: "Ctrl+\\", disabled: ro, onSelect: a.clearFormatting },
+      ],
+    },
+    {
+      id: "help",
+      label: "Help",
+      items: [{ id: "shortcuts", label: "Keyboard shortcuts", shortcut: "Ctrl+/", onSelect: a.shortcuts }],
+    },
+  ];
+}

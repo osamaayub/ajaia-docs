@@ -13,7 +13,10 @@ A lightweight collaborative document editor, built for the Ajaia AI-Native Full 
 - **File upload:** import a `.txt`, `.md` or `.docx` file (max 2 MB) as a new document, or insert a file into the open document
 - **Sharing:** the owner shares by email with "Can edit" or "Can view" access, changes access, or removes it
 - **Owned vs shared:** the home page lists "My documents" and "Shared with me" separately, with role badges
-- **Familiar layout:** drag a file onto the home page to import it, a text style menu (Normal text, Heading 1 to 3), and keyboard shortcuts; a document home screen with "Start a new document", search and filter tabs, page-style editor with a formatting bar, a share drawer, avatars, toasts, a word count, and a delete confirmation dialog
+- **Familiar word-processor layout:**
+  - Home: search bar, "Start a new document" (blank or import), "Recent documents" with an owner filter and a grid or list view, drag a file anywhere to import
+  - Editor: title with save status, a working **File / Edit / Insert / Format / Help** menu bar, a formatting toolbar with a text style menu, a page on a light canvas, word count
+  - Share dialog with people, access levels, general access and copy link; keyboard shortcuts dialog (Ctrl+/); toasts and confirmation dialogs
 - **Export:** download any document as Markdown (.md) or a web page (.html)
 - **Persistence:** documents and shares are stored in Postgres and survive refreshes and redeploys
 
@@ -27,7 +30,7 @@ Login is mocked. Pick a seeded user on the login page. No password is needed.
 | Bob Smith | bob@ajaia.test |
 | Carol Lee | carol@ajaia.test |
 
-**To review sharing:** sign in as Alice, create a document and share it with `bob@ajaia.test`. Then click "Switch user", sign in as Bob, and open it from "Shared with me". Using a second browser or a private window lets you stay signed in as both users at once.
+**To review sharing:** sign in as Alice, create a document and click **Share** (top right) to share it with `bob@ajaia.test`. Then open the account menu (avatar, top right), click "Switch user", sign in as Bob, and choose "Shared with me" in the owner filter. Using a second browser or a private window lets you stay signed in as both users at once.
 
 Sample files to test import are in `samples/`. A short demo of the full flow is in `screenshots/demo.gif`.
 
@@ -69,11 +72,12 @@ npm run build
 | `tests/unit/sanitize.test.ts` | Unsafe HTML (scripts, event handlers, javascript: links) is stripped |
 | `tests/unit/export.test.ts` | Markdown and HTML export |
 | `tests/unit/http.test.ts` | Error responses: status codes, readable messages, no leaked internals |
+| `tests/unit/menus.test.ts` | Menu bar rules: delete only for owners, editing commands disabled for viewers |
 | `tests/integration/sharing.test.ts` | Full sharing flow on a real database: viewer, editor, revoke |
 | `tests/integration/api.test.ts` | Real API route handlers: 401 without a session, create, rename, save and reload with formatting, validation errors, sanitizing, owned vs shared lists, 403 for viewers, import, health |
-| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload (persistence), share as viewer, open as Bob read-only, import a .md file, reject an unsupported file |
+| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload (persistence), share as viewer, open as Bob read-only, import a .md file, reject an unsupported file, menu bar, shortcuts dialog, list view, delete from the File menu |
 
-31 unit and integration tests and 3 browser tests, all passing. Integration and browser tests need `DATABASE_URL`; they are skipped otherwise.
+34 unit and integration tests and 4 browser tests, all passing. Integration and browser tests need `DATABASE_URL`; they are skipped otherwise.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check, all tests against a Postgres service, the production build, and the browser tests on every push.
 
@@ -109,9 +113,11 @@ components/
     Button/  Avatar/  RoleBadge/  Alert/  Toast/  ConfirmDialog/
     EmptyState/  Skeleton/  FileUploadButton/  Icon/
   editor/                     Document editing screen
-    DocEditor/  EditorToolbar/ (config-driven)  TitleInput/
-    SaveIndicator/  SharePanel/  ExportMenu/  WordCount/
-  dashboard/                  Dashboard/  StartStrip/  DashboardToolbar/  DocumentGrid/  DocumentCard/
+    DocEditor/  EditorHeader/  MenuBar/ (menus built by a pure, tested function)
+    EditorToolbar/ (config-driven)  TitleInput/  SaveIndicator/  SharePanel/
+    ShortcutsDialog/  WordCount/
+  dashboard/                  Dashboard/  SearchBar/  StartStrip/  DashboardToolbar/
+                              DocumentGrid/  DocumentCard/  DocumentRow/
   layout/                     AppHeader/  Logo/  UserMenu/
 hooks/
   useAutosave/                Debounced, ordered autosave with retry

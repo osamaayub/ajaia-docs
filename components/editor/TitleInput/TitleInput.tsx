@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { MAX_TITLE_LENGTH } from "@/config";
 
@@ -9,10 +9,11 @@ interface Props {
   initialTitle: string;
   editable: boolean;
   onSaved?: (title: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 /** Inline document title. Saves on blur or Enter, and reverts if the save fails. */
-export function TitleInput({ docId, initialTitle, editable, onSaved }: Props) {
+export function TitleInput({ docId, initialTitle, editable, onSaved, inputRef }: Props) {
   const [title, setTitle] = useState(initialTitle);
   const [saved, setSaved] = useState(initialTitle);
   const [error, setError] = useState<string | null>(null);
@@ -37,8 +38,9 @@ export function TitleInput({ docId, initialTitle, editable, onSaved }: Props) {
   }
 
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 max-w-full">
       <input
+        ref={inputRef}
         value={title}
         readOnly={!editable}
         maxLength={MAX_TITLE_LENGTH}
@@ -53,7 +55,8 @@ export function TitleInput({ docId, initialTitle, editable, onSaved }: Props) {
           }
         }}
         placeholder="Untitled document"
-        className="w-full truncate rounded-md border border-transparent px-1.5 py-0.5 text-[15px] font-semibold text-ink hover:border-line focus:border-accent focus:bg-sheet focus:outline-none read-only:hover:border-transparent"
+        size={Math.max(8, Math.min(title.length + 1, 48))}
+        className="max-w-full truncate rounded border border-transparent px-1.5 py-0.5 text-[18px] text-ink hover:border-ink-soft/60 focus:border-accent focus:outline-none read-only:hover:border-transparent"
       />
       {error && <p className="px-1.5 text-xs text-danger">{error}</p>}
     </div>

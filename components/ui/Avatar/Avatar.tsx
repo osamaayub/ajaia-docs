@@ -1,5 +1,5 @@
 // Initials avatar with a stable colour per user.
-const COLORS = ["#0d7363", "#3757c6", "#a2499b", "#b4401a", "#7a6a12", "#2f6f9f"];
+const COLORS = ["#1e8e3e", "#1a73e8", "#a142f4", "#d93025", "#e37400", "#12b5cb"];
 
 function colorFor(seed: string) {
   let h = 0;

@@ -4,10 +4,11 @@ import { useState, type FormEvent } from "react";
 import type { ShareInfo, ShareRole } from "@/types";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { SEED_USERS } from "@/lib/users";
-import { Alert, Avatar, Button, useToast } from "@/components/ui";
+import { Alert, Avatar, Button, Icon, useToast } from "@/components/ui";
 
 interface Props {
   docId: string;
+  docTitle: string;
   ownerId: string;
   ownerName: string;
   shares: ShareInfo[];
@@ -23,7 +24,7 @@ const ROLE_OPTIONS: { value: ShareRole; label: string }[] = [
 
 const selectClass = "h-8 rounded-md border border-line bg-sheet px-2 text-[13px] focus:border-accent focus:outline-none";
 
-export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChange, onClose }: Props) {
+export function SharePanel({ docId, docTitle, ownerId, ownerName, shares, isOwner, onChange, onClose }: Props) {
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<ShareRole>("editor");
@@ -64,17 +65,17 @@ export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChang
 
   return (
     <aside aria-label="Sharing" className="flex h-full flex-col bg-sheet">
-      <div className="flex items-center justify-between border-b border-line px-5 py-4">
-        <h2 className="font-semibold">Share</h2>
-        <button type="button" onClick={onClose} aria-label="Close sharing" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-desk hover:text-ink">
-          ×
+      <div className="flex items-center justify-between px-6 pb-2 pt-5">
+        <h2 className="truncate text-[22px] text-ink">Share &ldquo;{docTitle}&rdquo;</h2>
+        <button type="button" onClick={onClose} aria-label="Close sharing" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-black/5 hover:text-ink">
+          <Icon name="x" size={18} />
         </button>
       </div>
 
-      <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+      <div className="flex-1 space-y-6 overflow-y-auto px-6 py-3">
         {isOwner ? (
           <form onSubmit={share} className="space-y-2">
-            <label className="block text-sm font-medium" htmlFor="share-email">
+            <label className="sr-only" htmlFor="share-email">
               Add people
             </label>
             <input
@@ -83,9 +84,9 @@ export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChang
               required
               value={email}
               list="share-suggestions"
-              placeholder="Email, e.g. bob@ajaia.test"
+              placeholder="Add people by email, e.g. bob@ajaia.test"
               onChange={(e) => setEmail(e.target.value)}
-              className="h-9 w-full rounded-md border border-line px-3 text-sm placeholder:text-muted focus:border-accent focus:outline-none"
+              className="h-12 w-full rounded-md border border-ink-soft/40 px-4 text-[15px] placeholder:text-muted focus:border-2 focus:border-accent focus:outline-none"
             />
             <datalist id="share-suggestions">
               {suggestions.map((u) => (
@@ -96,7 +97,7 @@ export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChang
               <select value={role} onChange={(e) => setRole(e.target.value as ShareRole)} aria-label="Access level" className={`${selectClass} h-9 flex-1`}>
                 {ROLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
-              <Button type="submit" variant="primary" disabled={busy || !email.trim()}>Share</Button>
+              <Button type="submit" variant="primary" className="rounded-full px-6" disabled={busy || !email.trim()}>Share</Button>
             </div>
             {suggestions.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
@@ -120,7 +121,7 @@ export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChang
         <Alert message={error} onClose={() => setError(null)} />
 
         <section className="space-y-3">
-          <h3 className="text-sm font-medium">People with access</h3>
+          <h3 className="text-base text-ink">People with access</h3>
           <ul className="space-y-3">
             <li className="flex items-center gap-3">
               <Avatar name={ownerName} seed={ownerId} />
@@ -171,8 +172,23 @@ export function SharePanel({ docId, ownerId, ownerName, shares, isOwner, onChang
         </section>
       </div>
 
-      <div className="border-t border-line px-5 py-4">
-        <Button className="w-full" onClick={copyLink}>Copy link</Button>
+      <div className="space-y-3 px-6 pb-5 pt-2">
+        <div>
+          <h3 className="text-base text-ink">General access</h3>
+          <div className="mt-2 flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-black/5 text-ink-soft"><Icon name="lock" size={18} /></span>
+            <span className="text-sm">
+              <span className="block font-medium">Restricted</span>
+              <span className="block text-xs text-muted">Only people with access can open the link</span>
+            </span>
+          </div>
+        </div>
+        <div className="flex items-center justify-between pt-2">
+          <Button className="rounded-full border-ink-soft/40 text-accent" onClick={copyLink}>
+            <Icon name="link" size={16} /> Copy link
+          </Button>
+          <Button variant="primary" className="rounded-full px-6" onClick={onClose}>Done</Button>
+        </div>
       </div>
     </aside>
   );

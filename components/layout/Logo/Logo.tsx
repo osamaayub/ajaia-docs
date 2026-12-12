@@ -1,16 +1,22 @@
 import { APP_NAME } from "@/config";
 
-/** A folded sheet with a highlighter stroke. */
+/** Product mark: a blue folded page with text lines. */
+export function LogoMark({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#0b57d0" />
+      <path d="M10 7h8.5l5.5 5.5V24a1 1 0 0 1-1 1H10a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="#fff" />
+      <path d="M18.5 7v5.5H24" fill="#c2e7ff" />
+      <path d="M12 16h8M12 19.5h8M12 23h5" stroke="#0b57d0" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function Logo({ withName = true }: { withName?: boolean }) {
   return (
-    <span className="flex items-center gap-2">
-      <svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true">
-        <path d="M2 1h12l7 7v16a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1Z" fill="#fff" stroke="#18212d" strokeWidth="1.5" />
-        <path d="M14 1v7h7" fill="none" stroke="#18212d" strokeWidth="1.5" />
-        <rect x="4.5" y="12" width="11" height="3.5" rx="1" fill="#ffe46b" />
-        <rect x="4.5" y="18" width="12" height="1.5" rx=".75" fill="#18212d" />
-      </svg>
-      {withName && <span className="hidden text-[15px] font-semibold tracking-tight text-ink sm:inline">{APP_NAME}</span>}
+    <span className="flex items-center gap-2.5">
+      <LogoMark />
+      {withName && <span className="hidden text-[20px] tracking-tight text-ink-soft sm:inline">{APP_NAME}</span>}
     </span>
   );
 }

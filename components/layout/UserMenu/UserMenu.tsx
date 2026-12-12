@@ -31,10 +31,11 @@ export function UserMenu({ user }: { user: User }) {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-desk"
+        aria-label={`Account: ${user.name}`}
+        className="rounded-full p-1 hover:bg-black/5"
       >
         <Avatar name={user.name} seed={user.id} />
-        <span className="hidden text-sm font-medium sm:inline">{user.name}</span>
+        
       </button>
       {open && (
         <div role="menu" className="animate-dialog-in absolute right-0 z-40 mt-2 w-60 rounded-lg border border-line bg-sheet p-1.5 shadow-lg">

@@ -1,20 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import type { DocDetail, ShareInfo, User } from "@/types";
+import { ACCEPTED_FILE_INPUT, DEFAULT_DOC_TITLE } from "@/config";
 import { can } from "@/lib/access";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
+import { downloadText, htmlToMarkdown, safeFilename, toHtmlDocument } from "@/lib/export";
 import { useAutosave } from "@/hooks";
-import { AppHeader } from "@/components/layout";
-import { Alert, AvatarStack, Button, FileUploadButton, Icon, RoleBadge, Skeleton, useToast } from "@/components/ui";
+import { AppHeader, UserMenu } from "@/components/layout";
+import { Alert, AvatarStack, ConfirmDialog, Icon, RoleBadge, Skeleton, useToast } from "@/components/ui";
+import { EditorHeader } from "../EditorHeader";
 import { EditorToolbar } from "../EditorToolbar";
-import { ExportMenu } from "../ExportMenu";
+import { MenuBar, buildMenus } from "../MenuBar";
 import { SaveIndicator } from "../SaveIndicator";
 import { SharePanel } from "../SharePanel";
+import { ShortcutsDialog } from "../ShortcutsDialog";
 import { TitleInput } from "../TitleInput";
 import { WordCount } from "../WordCount";
 
@@ -32,40 +37,47 @@ export function DocEditor({ id, user }: { id: string; user: User }) {
       <>
         <AppHeader user={user} />
         <div className="mx-auto max-w-md space-y-4 px-4 py-20 text-center">
-          <h1 className="text-lg font-semibold">This document is not available</h1>
+          <h1 className="text-xl">This document is not available</h1>
           <p className="text-sm text-muted">It may have been deleted, or the owner has not shared it with you.</p>
-          <Link href="/" className="inline-block text-sm font-medium text-accent underline">Back to documents</Link>
+          <Link href="/" className="inline-block text-sm font-medium text-accent hover:underline">Back to documents</Link>
         </div>
       </>
     );
   }
   if (!doc) {
     return (
-      <>
-        <AppHeader user={user}>
-          <Skeleton className="h-4 w-48" />
-        </AppHeader>
-        <div className="mx-auto mt-14 max-w-[816px] rounded-sm bg-sheet p-16 shadow-[var(--shadow-sheet)]" aria-label="Loading document">
+      <div className="min-h-screen bg-desk">
+        <div className="flex h-16 items-center gap-3 px-4">
+          <Skeleton className="h-9 w-7" />
+          <Skeleton className="h-5 w-56" />
+        </div>
+        <div className="mx-auto mt-16 max-w-[816px] bg-sheet p-16 shadow-[var(--shadow-sheet)]" aria-label="Loading document">
           <Skeleton className="h-7 w-1/2" />
           <Skeleton className="mt-6 h-4 w-full" />
           <Skeleton className="mt-3 h-4 w-11/12" />
           <Skeleton className="mt-3 h-4 w-4/5" />
         </div>
-      </>
+      </div>
     );
   }
   return <EditorWorkspace doc={doc} user={user} />;
 }
 
 function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
+  const router = useRouter();
   const toast = useToast();
   const canEdit = can(doc.role, "edit");
   const isOwner = doc.role === "owner";
   const [shares, setShares] = useState<ShareInfo[]>(doc.shares);
   const [showShare, setShowShare] = useState(false);
-  const [importing, setImporting] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState(doc.title);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const insertInput = useRef<HTMLInputElement>(null);
+  const importInput = useRef<HTMLInputElement>(null);
 
   const saveContent = useCallback((content: string) => api.patch(endpoints.document(doc.id), { content }), [doc.id]);
   const autosave = useAutosave(saveContent);
@@ -73,7 +85,7 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: false }),
-      Placeholder.configure({ placeholder: canEdit ? "Start writing, or import a file..." : "This document is empty." }),
+      Placeholder.configure({ placeholder: canEdit ? "Type here, or use Insert > Content from a file" : "This document is empty." }),
     ],
     content: doc.content,
     editable: canEdit,
@@ -82,98 +94,216 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
     onUpdate: ({ editor: e }) => autosave.schedule(e.getHTML()),
   });
 
-  // Ctrl/Cmd+S saves immediately instead of opening the browser's save dialog.
+  // Shortcuts that the browser would otherwise take: save, clear formatting, shortcut help.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
         autosave.flush();
+      } else if (mod && e.key === "\\" && canEdit) {
+        e.preventDefault();
+        editor?.chain().focus().unsetAllMarks().clearNodes().run();
+      } else if (mod && e.key === "/") {
+        e.preventDefault();
+        setShowShortcuts(true);
+      } else if (e.key === "Escape") {
+        setShowShare(false);
       }
-      if (e.key === "Escape") setShowShare(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [autosave]);
+  }, [autosave, editor, canEdit]);
 
-  async function insertFile(file: File) {
-    if (!editor) return;
-    setImporting(true);
-    setError(null);
+  const exportAs = useCallback(
+    (kind: "md" | "html") => {
+      if (!editor) return;
+      const name = safeFilename(title);
+      const html = editor.getHTML();
+      if (kind === "md") downloadText(`${name}.md`, `# ${title}\n\n${htmlToMarkdown(html)}`, "text/markdown");
+      else downloadText(`${name}.html`, toHtmlDocument(title, html), "text/html");
+      toast(`Downloaded ${name}.${kind}`);
+    },
+    [editor, title, toast],
+  );
+
+  const uploadInto = useCallback(
+    async (file: File) => {
+      if (!editor) return;
+      setError(null);
+      try {
+        const { html } = await api.upload<{ html: string }>(endpoints.importConvert, file);
+        editor.chain().focus().insertContent(html).run();
+        toast(`Inserted ${file.name}`);
+      } catch (e) {
+        setError(errorMessage(e));
+      }
+    },
+    [editor, toast],
+  );
+
+  const uploadAsNew = useCallback(
+    async (file: File) => {
+      try {
+        const { id } = await api.upload<{ id: string }>(endpoints.importAsNew, file);
+        toast(`Imported ${file.name}`);
+        router.push(`/docs/${id}`);
+      } catch (e) {
+        setError(errorMessage(e));
+      }
+    },
+    [router, toast],
+  );
+
+  const menus = useMemo(() => {
+    const c = () => editor?.chain().focus();
+    return buildMenus({
+      canEdit,
+      isOwner,
+      actions: {
+        newDocument: async () => {
+          try {
+            const { id } = await api.post<{ id: string }>(endpoints.documents, { title: DEFAULT_DOC_TITLE });
+            router.push(`/docs/${id}`);
+          } catch (e) {
+            toast(errorMessage(e), "error");
+          }
+        },
+        importAsNew: () => importInput.current?.click(),
+        insertFile: () => insertInput.current?.click(),
+        rename: () => {
+          titleRef.current?.focus();
+          titleRef.current?.select();
+        },
+        share: () => setShowShare(true),
+        exportMarkdown: () => exportAs("md"),
+        exportHtml: () => exportAs("html"),
+        deleteDocument: () => setConfirmDelete(true),
+        undo: () => c()?.undo().run(),
+        redo: () => c()?.redo().run(),
+        selectAll: () => c()?.selectAll().run(),
+        horizontalRule: () => c()?.setHorizontalRule().run(),
+        bold: () => c()?.toggleBold().run(),
+        italic: () => c()?.toggleItalic().run(),
+        underline: () => c()?.toggleUnderline().run(),
+        strike: () => c()?.toggleStrike().run(),
+        paragraph: () => c()?.setParagraph().run(),
+        heading: (level) => c()?.toggleHeading({ level }).run(),
+        bulletList: () => c()?.toggleBulletList().run(),
+        orderedList: () => c()?.toggleOrderedList().run(),
+        clearFormatting: () => c()?.unsetAllMarks().clearNodes().run(),
+        shortcuts: () => setShowShortcuts(true),
+      },
+    });
+  }, [editor, canEdit, isOwner, router, toast, exportAs]);
+
+  async function deleteDocument() {
+    setDeleting(true);
     try {
-      const { html } = await api.upload<{ html: string }>(endpoints.importConvert, file);
-      editor.chain().focus().insertContent(html).run();
-      toast(`Inserted ${file.name}`);
+      await api.del(endpoints.document(doc.id));
+      toast(`Deleted "${title}"`);
+      router.push("/");
     } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setImporting(false);
+      toast(errorMessage(e), "error");
+      setDeleting(false);
+      setConfirmDelete(false);
     }
   }
 
   const people = [{ id: doc.ownerId, name: doc.ownerName }, ...shares.map((s) => ({ id: s.userId, name: s.name }))];
+  const fileInput = (ref: typeof insertInput, onFile: (f: File) => void) => (
+    <input
+      ref={ref}
+      type="file"
+      accept={ACCEPTED_FILE_INPUT}
+      className="hidden"
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (file) onFile(file);
+      }}
+    />
+  );
 
   return (
-    <div className="min-h-screen pb-16">
-      <AppHeader user={user}>
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
-          <Icon name="file" size={20} className="hidden shrink-0 text-accent sm:block" />
-          <div className="min-w-0">
-            <TitleInput docId={doc.id} initialTitle={doc.title} editable={can(doc.role, "rename")} onSaved={setTitle} />
-          </div>
-          <span className="hidden sm:inline-flex"><RoleBadge role={doc.role} /></span>
-          {canEdit && (
-            <span className="hidden md:flex">
-              <SaveIndicator status={autosave.status} error={autosave.error} onRetry={autosave.flush} />
-            </span>
-          )}
-          <div className="ml-auto flex items-center gap-2">
+    <div className="min-h-screen bg-desk pb-12">
+      <EditorHeader
+        title={
+          <TitleInput
+            docId={doc.id}
+            initialTitle={doc.title}
+            editable={can(doc.role, "rename")}
+            onSaved={setTitle}
+            inputRef={titleRef}
+          />
+        }
+        badges={
+          <>
+            {!isOwner && <RoleBadge role={doc.role} />}
+            {canEdit && <SaveIndicator status={autosave.status} error={autosave.error} onRetry={autosave.flush} />}
+          </>
+        }
+        menu={<MenuBar menus={menus} />}
+        actions={
+          <>
             <span className="hidden md:block"><AvatarStack people={people} /></span>
-            <ExportMenu editor={editor} title={title} />
-            <Button variant="primary" size="sm" className="rounded-full px-4" onClick={() => setShowShare(true)} aria-expanded={showShare}>
-              <Icon name="lock" size={15} />
+            <button
+              type="button"
+              onClick={() => setShowShare(true)}
+              aria-expanded={showShare}
+              className="flex h-10 items-center gap-2 rounded-full bg-highlight px-5 text-sm font-medium text-[#001d35] hover:shadow-md"
+            >
+              <Icon name="lock" size={16} />
               Share
-            </Button>
-          </div>
-        </div>
-      </AppHeader>
+            </button>
+            <UserMenu user={user} />
+          </>
+        }
+      />
 
       {canEdit && editor && (
-        <div className="sticky top-14 z-20 bg-desk/95 px-3 pt-2 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 overflow-x-auto rounded-xl bg-[#e3e9f1] px-2 py-1 sm:rounded-full sm:px-3">
+        <div className="sticky top-[72px] z-20 bg-desk px-3 py-1.5 sm:px-4">
+          <div className="flex items-center justify-between gap-2 overflow-x-auto rounded-xl bg-toolbar px-2 py-0.5 sm:rounded-full sm:px-3">
             <EditorToolbar editor={editor} />
-            <FileUploadButton size="sm" variant="ghost" label="Insert from file" busy={importing} onFile={insertFile} hideLabelOnMobile />
+            <button
+              type="button"
+              onClick={() => insertInput.current?.click()}
+              title="Insert content from a .txt, .md or .docx file"
+              className="flex h-8 shrink-0 items-center gap-1.5 rounded px-2 text-sm text-ink-soft hover:bg-black/5"
+            >
+              <Icon name="upload" size={16} />
+              <span className="hidden sm:inline">Insert file</span>
+            </button>
           </div>
         </div>
       )}
+      {fileInput(insertInput, uploadInto)}
+      {fileInput(importInput, uploadAsNew)}
 
-      <div className="mx-auto max-w-[816px] px-3 pt-5 sm:pt-6">
+      <div className="mx-auto max-w-[816px] px-2 pt-4 sm:px-0 sm:pt-5">
         {!canEdit && (
-          <p className="mb-4 rounded-lg border border-line bg-sheet px-4 py-2.5 text-sm text-ink-soft">
-            You can view this document. Ask {doc.ownerName} for edit access.
+          <p className="mb-3 flex items-center gap-2 rounded-lg bg-accent-soft px-4 py-2.5 text-sm text-[#041e49]">
+            <Icon name="lock" size={16} /> You have view access. Ask {doc.ownerName} if you need to edit.
           </p>
         )}
-        <div className="mb-4"><Alert message={error} onClose={() => setError(null)} /></div>
-        <article className="min-h-[70vh] rounded-sm bg-sheet px-6 py-10 shadow-[var(--shadow-sheet)] sm:px-[72px] sm:py-16">
+        {error && <div className="mb-3"><Alert message={error} onClose={() => setError(null)} /></div>}
+        <article className="min-h-[1056px] bg-sheet px-6 py-10 shadow-[var(--shadow-sheet)] sm:px-[96px] sm:py-[96px]">
           <EditorContent editor={editor} />
         </article>
       </div>
 
       {editor && (
-        <footer className="fixed bottom-0 left-0 right-0 z-10 border-t border-line bg-sheet/90 backdrop-blur">
-          <div className="mx-auto flex h-8 max-w-6xl items-center justify-between px-4">
-            <WordCount editor={editor} />
-            <span className="hidden text-xs text-muted sm:inline">{canEdit ? "Changes save automatically. Ctrl+S saves now." : "View only"}</span>
-          </div>
+        <footer className="fixed bottom-3 left-3 z-10 rounded-md bg-sheet px-3 py-1 shadow-[var(--shadow-sheet)]">
+          <WordCount editor={editor} />
         </footer>
       )}
 
       {showShare && (
-        <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Share document">
-          <div className="absolute inset-0 bg-ink/30" onClick={() => setShowShare(false)} />
-          <div className="animate-toast-in absolute bottom-0 right-0 top-0 w-full max-w-sm border-l border-line shadow-2xl">
+        <div className="fixed inset-0 z-40 grid place-items-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Share document" onMouseDown={() => setShowShare(false)}>
+          <div className="animate-dialog-in h-[min(620px,90vh)] w-full max-w-lg overflow-hidden rounded-2xl shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
             <SharePanel
               docId={doc.id}
+              docTitle={title}
               ownerId={doc.ownerId}
               ownerName={doc.ownerName}
               shares={shares}
@@ -184,6 +314,17 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
           </div>
         </div>
       )}
+
+      <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Move to trash?"
+        description={`"${title}" will be deleted for you and everyone it is shared with. This cannot be undone.`}
+        confirmLabel="Delete document"
+        busy={deleting}
+        onConfirm={deleteDocument}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   );
 }

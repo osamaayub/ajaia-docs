@@ -33,7 +33,7 @@ test("create, format, rename, persist, share and open as a viewer", async ({ pag
   await expect(page.getByLabel("Document title")).toHaveValue(title);
 
   // Share with Bob as a viewer.
-  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Share", exact: true }).first().click();
   await page.getByLabel("Add people").fill("bob@ajaia.test");
   await page.getByLabel("Access level").selectOption("viewer");
   await page.getByRole("dialog").getByRole("button", { name: "Share", exact: true }).click();
@@ -42,10 +42,10 @@ test("create, format, rename, persist, share and open as a viewer", async ({ pag
 
   // Bob sees it under "Shared with me" and cannot edit.
   await signInAs(page, "Bob Smith");
-  await page.getByRole("tab", { name: /Shared with me/ }).click();
+  await page.getByLabel("Filter by owner").selectOption("shared");
   await expect(page.getByText(title)).toBeVisible();
   await page.goto(url);
-  await expect(page.getByText(/You can view this document/)).toBeVisible();
+  await expect(page.getByText(/You have view access/)).toBeVisible();
   await expect(page.getByLabel("Document content")).toHaveAttribute("contenteditable", "false");
   await expect(page.getByRole("toolbar", { name: "Formatting" })).toHaveCount(0);
 });
@@ -66,4 +66,27 @@ test("rejects an unsupported file type with a clear message", async ({ page }) =
   await signInAs(page, "Carol Lee");
   await page.locator('input[type="file"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("x") });
   await expect(page.getByRole("alert").filter({ hasText: "Unsupported file type" })).toBeVisible();
+});
+
+test("menu bar, shortcuts help and list view work", async ({ page }) => {
+  await signInAs(page, "Carol Lee");
+  await page.getByRole("radio", { name: "List view" }).click();
+  await expect(page.getByText("Last modified")).toBeVisible();
+  await page.getByRole("radio", { name: "Grid view" }).click();
+
+  await page.getByRole("button", { name: /Blank document/ }).click();
+  await expect(page.getByLabel("Document content")).toBeVisible();
+  await page.getByRole("menuitem", { name: "Format" }).click();
+  await expect(page.getByRole("menu", { name: "Format" })).toBeVisible();
+  await page.getByLabel("Document content").click();
+  await page.getByRole("menuitem", { name: "Help" }).click();
+  await page.getByRole("menuitem", { name: /Keyboard shortcuts/ }).click();
+  await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // File > Move to trash removes the document and returns home.
+  await page.getByRole("menuitem", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: "Move to trash" }).click();
+  await page.getByRole("button", { name: "Delete document" }).click();
+  await expect(page).toHaveURL("/");
 });

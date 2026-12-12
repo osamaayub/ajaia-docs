@@ -18,7 +18,7 @@
 | Sample files for upload testing | `samples/` (.txt, .md, .docx) |
 | Automated tests | `tests/unit`, `tests/integration`, `tests/e2e` |
 | CI workflow | `.github/workflows/ci.yml` |
-| Screenshots and demo GIF | `screenshots/` (`demo.gif` shows the full flow: create, format, share, open as Bob) |
+| Screenshots and demo GIF | `screenshots/`: login, home (grid and list), editor, Format menu, share dialog, shared with me, view-only, shortcuts, and `demo.gif` (create, format, share, open as Bob) |
 
 ## Test accounts
 
@@ -28,7 +28,7 @@ No passwords. Pick a user on the login page:
 - Bob Smith: bob@ajaia.test
 - Carol Lee: carol@ajaia.test
 
-Quick review path: sign in as Alice, create a document, format some text, share it with bob@ajaia.test. Click "Switch user", sign in as Bob, and open it from "Shared with me".
+Quick review path: sign in as Alice, create a blank document, format some text, and click **Share** to add bob@ajaia.test. Open the avatar menu, click "Switch user", sign in as Bob, choose "Shared with me" in the owner filter, and open the document.
 
 ## Status
 
@@ -40,10 +40,11 @@ Quick review path: sign in as Alice, create a document, format some text, share 
 - Separate "My documents" and "Shared with me" lists with role badges
 - Viewer access is read-only, enforced on the server
 - Postgres persistence (Neon), input validation, error messages
-- 31 unit and integration tests plus 3 Playwright browser tests, and a GitHub Actions CI workflow
+- 34 unit and integration tests plus 4 Playwright browser tests, and a GitHub Actions CI workflow
 - Production basics: HTML sanitizing, security headers, health check at `/api/health`, error pages
 - Stretch: role-based sharing (editor vs viewer)
-- Stretch: export to Markdown (.md) and HTML
+- Stretch: export to Markdown (.md) and HTML (File > Download)
+- Word-processor UI: File / Edit / Insert / Format / Help menus, text style menu, share dialog, grid and list views, search, drag-and-drop import, keyboard shortcuts
 
 **Not built (intentional scope cuts)**
 - Real-time co-editing (last save wins)

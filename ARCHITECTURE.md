@@ -58,8 +58,9 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
 
 ## UI and UX
 
-- The layout follows familiar document-editor patterns: a home screen with "Start a new document" and recent documents, then a page-style editor on a grey desk with the formatting bar above it and Share at the top right.
-- Visual identity: slate ink, teal for actions, and a highlighter yellow for active formatting and text selection. Document text uses a serif font so it reads like a page, and the interface uses the system sans font.
+- The layout follows the patterns people already know from Google Docs, so there is nothing to learn: search in the top bar, "Start a new document", recent documents in grid or list view, a File / Edit / Insert / Format / Help menu bar, a pill-shaped formatting toolbar, a page on a light canvas, and a share dialog. The logo and name are our own.
+- Visual identity: a blue accent, light-blue active states and selection, and Arial at 11pt on the page, the default people expect in a document.
+- Every command is reachable three ways: menu, toolbar, and keyboard shortcut (Ctrl+/ lists them).
 - Feedback for every action: save status (Saved, Saving, Not saved with Retry), toasts for share, import, export and delete, and a confirmation dialog before deleting.
 - Clear access: role badges on every card and in the editor, owner avatars on shared documents, a view-only notice, and avatars of everyone with access.
 - Accessibility: keyboard shortcuts, visible focus, labelled buttons, aria-live status, Escape closes dialogs, and reduced motion is respected.
