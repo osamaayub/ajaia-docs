@@ -10,7 +10,7 @@ import { can } from "@/lib/access";
 import { api, endpoints, errorMessage } from "@/lib/api-client";
 import { useAutosave } from "@/hooks";
 import { AppHeader } from "@/components/layout";
-import { Alert, AvatarStack, Button, FileUploadButton, RoleBadge, Skeleton, useToast } from "@/components/ui";
+import { Alert, AvatarStack, Button, FileUploadButton, Icon, RoleBadge, Skeleton, useToast } from "@/components/ui";
 import { EditorToolbar } from "../EditorToolbar";
 import { ExportMenu } from "../ExportMenu";
 import { SaveIndicator } from "../SaveIndicator";
@@ -117,6 +117,7 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
       <AppHeader user={user}>
         <div className="flex min-w-0 items-center gap-3">
           <span className="hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
+          <Icon name="file" size={20} className="hidden shrink-0 text-accent sm:block" />
           <div className="min-w-0">
             <TitleInput docId={doc.id} initialTitle={doc.title} editable={can(doc.role, "rename")} onSaved={setTitle} />
           </div>
@@ -130,7 +131,7 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
             <span className="hidden md:block"><AvatarStack people={people} /></span>
             <ExportMenu editor={editor} title={title} />
             <Button variant="primary" size="sm" className="rounded-full px-4" onClick={() => setShowShare(true)} aria-expanded={showShare}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+              <Icon name="lock" size={15} />
               Share
             </Button>
           </div>
@@ -139,9 +140,9 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
 
       {canEdit && editor && (
         <div className="sticky top-14 z-20 bg-desk/95 px-3 pt-2 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 rounded-full bg-[#e3e9f1] px-3 py-1">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 overflow-x-auto rounded-xl bg-[#e3e9f1] px-2 py-1 sm:rounded-full sm:px-3">
             <EditorToolbar editor={editor} />
-            <FileUploadButton size="sm" variant="ghost" label="Insert from file" busy={importing} onFile={insertFile} />
+            <FileUploadButton size="sm" variant="ghost" label="Insert from file" busy={importing} onFile={insertFile} hideLabelOnMobile />
           </div>
         </div>
       )}
@@ -162,7 +163,7 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
         <footer className="fixed bottom-0 left-0 right-0 z-10 border-t border-line bg-sheet/90 backdrop-blur">
           <div className="mx-auto flex h-8 max-w-6xl items-center justify-between px-4">
             <WordCount editor={editor} />
-            <span className="text-xs text-muted">{canEdit ? "Changes save automatically. Ctrl+S saves now." : "View only"}</span>
+            <span className="hidden text-xs text-muted sm:inline">{canEdit ? "Changes save automatically. Ctrl+S saves now." : "View only"}</span>
           </div>
         </footer>
       )}

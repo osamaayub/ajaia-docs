@@ -24,6 +24,7 @@ export function Dashboard({ userName }: { userName: string }) {
   const [query, setQuery] = useState("");
   const [pendingDelete, setPendingDelete] = useState<DocSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -86,11 +87,37 @@ export function Dashboard({ userName }: { userName: string }) {
     <EmptyState title="No matches" body={`Nothing matches "${query}". Try another word.`} />
   );
 
+  // Drag a file anywhere on the page to import it.
+  const dropHandlers = {
+    onDragOver: (e: React.DragEvent) => {
+      if (!e.dataTransfer.types.includes("Files")) return;
+      e.preventDefault();
+      setDragging(true);
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      if (e.currentTarget === e.target) setDragging(false);
+    },
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDragging(false);
+      const file = e.dataTransfer.files?.[0];
+      if (file) importFile(file);
+    },
+  };
+
   return (
-    <div className="space-y-8">
+    <div className="relative space-y-8" {...dropHandlers}>
+      {dragging && (
+        <div className="pointer-events-none fixed inset-0 z-40 grid place-items-center bg-accent/10 p-6">
+          <div className="rounded-xl border-2 border-dashed border-accent bg-sheet px-8 py-6 text-center shadow-lg">
+            <p className="font-semibold">Drop to import</p>
+            <p className="mt-1 text-sm text-muted">{SUPPORTED_IMPORT_LABEL}</p>
+          </div>
+        </div>
+      )}
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Welcome back, {userName.split(" ")[0]}</h1>
-        <p className="mt-1 text-sm text-muted">Write, format and share documents. Import supports {SUPPORTED_IMPORT_LABEL}.</p>
+        <p className="mt-1 text-sm text-muted">Write, format and share documents. Import {SUPPORTED_IMPORT_LABEL}, or drag a file onto this page.</p>
       </div>
 
       <StartStrip creating={creating} importing={uploading} onCreate={createDoc} onImport={importFile} />

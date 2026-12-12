@@ -17,9 +17,9 @@ export function DocumentCard({ doc, onDelete }: Props) {
         href={`/docs/${doc.id}`}
         className="block rounded-lg border border-line bg-sheet shadow-[var(--shadow-sheet)] transition hover:-translate-y-0.5 hover:border-ink-soft/30"
       >
-        <div className="h-36 overflow-hidden rounded-t-lg border-b border-line px-4 pt-4">
+        <div className="aspect-[4/3] overflow-hidden rounded-t-lg border-b border-line bg-[linear-gradient(#fff,#fff_70%,#f7f8fa)] px-4 pt-4">
           {doc.preview ? (
-            <p className="line-clamp-5 font-serif text-[12.5px] leading-[1.55] text-ink-soft">{doc.preview}</p>
+            <p className="line-clamp-6 font-serif text-[12.5px] leading-[1.55] text-ink-soft">{doc.preview}</p>
           ) : (
             <p className="font-serif text-[12.5px] italic text-muted">Empty document</p>
           )}

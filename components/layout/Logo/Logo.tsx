@@ -10,7 +10,7 @@ export function Logo({ withName = true }: { withName?: boolean }) {
         <rect x="4.5" y="12" width="11" height="3.5" rx="1" fill="#ffe46b" />
         <rect x="4.5" y="18" width="12" height="1.5" rx=".75" fill="#18212d" />
       </svg>
-      {withName && <span className="text-[15px] font-semibold tracking-tight text-ink">{APP_NAME}</span>}
+      {withName && <span className="hidden text-[15px] font-semibold tracking-tight text-ink sm:inline">{APP_NAME}</span>}
     </span>
   );
 }

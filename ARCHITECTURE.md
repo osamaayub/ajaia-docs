@@ -50,6 +50,12 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
   - Every module and component is a folder with an `index.ts` barrel, for short imports.
   - Server modules import `server-only`, so they can never be bundled into the browser by mistake.
 
+## Security and production basics
+
+- HTML is sanitized with an allow-list on every save and import, so stored documents cannot carry scripts.
+- Security headers on every response, a `/api/health` check, error and not-found pages, and a connection pool sized for serverless.
+- CI runs lint, type check, unit, integration and browser tests against Postgres on every push.
+
 ## UI and UX
 
 - The layout follows familiar document-editor patterns: a home screen with "Start a new document" and recent documents, then a page-style editor on a grey desk with the formatting bar above it and Share at the top right.
@@ -71,5 +77,5 @@ document_shares  (document_id -> documents ON DELETE CASCADE, user_id -> users, 
 1. Version history: save a snapshot on each save, with a list to view and restore
 2. Conflict detection: send `updatedAt` with each save and warn if someone else saved first
 3. Export to PDF
-4. Playwright end-to-end test for the share flow in the browser
+4. Rate limiting on the API
 5. Real auth (for example Auth.js with email magic links)

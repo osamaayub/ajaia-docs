@@ -2,35 +2,46 @@
 
 import { Fragment } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
-import { TOOLBAR_GROUPS } from "./toolbar.config";
+import { Icon } from "@/components/ui";
+import { BLOCK_TYPES, TOOLBAR_GROUPS } from "./toolbar.config";
+import { BlockTypeSelect } from "./BlockTypeSelect";
 import { ToolButton } from "./ToolButton";
 
 const ALL_ITEMS = TOOLBAR_GROUPS.flat();
+const Divider = () => <span className="mx-1 h-5 w-px bg-ink/15" aria-hidden="true" />;
 
 export function EditorToolbar({ editor }: { editor: Editor }) {
   // Re-render only when an active or disabled state actually changes.
   const state = useEditorState({
     editor,
-    selector: ({ editor: e }) =>
-      Object.fromEntries(
+    selector: ({ editor: e }) => ({
+      block: BLOCK_TYPES.find((b) => b.isActive(e))?.id ?? "paragraph",
+      items: Object.fromEntries(
         ALL_ITEMS.map((item) => [item.id, { active: item.isActive?.(e) ?? false, disabled: item.isDisabled?.(e) ?? false }]),
       ),
+    }),
   });
 
   return (
-    <div role="toolbar" aria-label="Formatting" className="flex flex-wrap items-center gap-0.5">
+    <div role="toolbar" aria-label="Formatting" className="flex shrink-0 items-center gap-0.5">
       {TOOLBAR_GROUPS.map((group, i) => (
         <Fragment key={i}>
-          {i > 0 && <span className="mx-1 h-5 w-px bg-ink/15" />}
+          {i > 0 && <Divider />}
+          {i === 1 && (
+            <>
+              <BlockTypeSelect editor={editor} activeId={state.block} />
+              <Divider />
+            </>
+          )}
           {group.map((item) => (
             <ToolButton
               key={item.id}
               label={item.label}
-              active={state[item.id]?.active}
-              disabled={state[item.id]?.disabled}
+              active={state.items[item.id]?.active}
+              disabled={state.items[item.id]?.disabled}
               onClick={() => item.run(editor)}
             >
-              {item.icon}
+              <Icon name={item.icon} />
             </ToolButton>
           ))}
         </Fragment>

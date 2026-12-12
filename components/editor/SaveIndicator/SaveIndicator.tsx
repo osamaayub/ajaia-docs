@@ -1,4 +1,5 @@
 import type { SaveStatus } from "@/hooks";
+import { Icon } from "@/components/ui";
 
 const TEXT: Record<SaveStatus, string> = {
   saved: "Saved",
@@ -17,7 +18,11 @@ const DOT: Record<SaveStatus, string> = {
 export function SaveIndicator({ status, error, onRetry }: { status: SaveStatus; error: string | null; onRetry: () => void }) {
   return (
     <span className={`flex items-center gap-1.5 text-xs ${status === "error" ? "text-danger" : "text-muted"}`} aria-live="polite">
-      <span className={`h-1.5 w-1.5 rounded-full ${DOT[status]}`} aria-hidden="true" />
+      {status === "saved" ? (
+        <Icon name="cloud" size={15} className="text-accent" />
+      ) : (
+        <span className={`h-1.5 w-1.5 rounded-full ${DOT[status]}`} aria-hidden="true" />
+      )}
       {TEXT[status]}
       {status === "error" && (
         <>

@@ -18,7 +18,8 @@ test("create, format, rename, persist, share and open as a viewer", async ({ pag
   await titleInput.press("Enter");
 
   await page.getByLabel("Document content").click();
-  await page.getByRole("button", { name: "Heading 1" }).click();
+  await page.getByRole("button", { name: /Text style/ }).click();
+  await page.getByRole("option", { name: "Heading 1" }).click();
   await page.keyboard.type("Release plan");
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Bold (Ctrl+B)" }).click();

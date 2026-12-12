@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { downloadText, htmlToMarkdown, safeFilename, toHtmlDocument } from "@/lib/export";
-import { Button, useToast } from "@/components/ui";
+import { Button, Icon, useToast } from "@/components/ui";
 
 export function ExportMenu({ editor, title }: { editor: Editor | null; title: string }) {
   const [open, setOpen] = useState(false);
@@ -30,7 +30,8 @@ export function ExportMenu({ editor, title }: { editor: Editor | null; title: st
   return (
     <div ref={ref} className="relative">
       <Button size="sm" variant="ghost" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} disabled={!editor}>
-        Export
+        <Icon name="download" size={16} />
+        <span className="hidden sm:inline">Export</span>
       </Button>
       {open && (
         <div role="menu" className="animate-dialog-in absolute right-0 z-40 mt-2 w-48 rounded-lg border border-line bg-sheet p-1 shadow-lg">

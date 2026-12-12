@@ -16,6 +16,8 @@
 | This file | `SUBMISSION.md` |
 | Walkthrough video link | `VIDEO_URL.txt` |
 | Sample files for upload testing | `samples/` (.txt, .md, .docx) |
+| Automated tests | `tests/unit`, `tests/integration`, `tests/e2e` |
+| CI workflow | `.github/workflows/ci.yml` |
 | Screenshots and demo GIF | `screenshots/` (`demo.gif` shows the full flow: create, format, share, open as Bob) |
 
 ## Test accounts
@@ -37,7 +39,9 @@ Quick review path: sign in as Alice, create a document, format some text, share 
 - Sharing by email with editor or viewer access, change access, remove access
 - Separate "My documents" and "Shared with me" lists with role badges
 - Viewer access is read-only, enforced on the server
-- Postgres persistence, input validation, error messages, 18 automated tests
+- Postgres persistence (Neon), input validation, error messages
+- 31 unit and integration tests plus 3 Playwright browser tests, and a GitHub Actions CI workflow
+- Production basics: HTML sanitizing, security headers, health check at `/api/health`, error pages
 - Stretch: role-based sharing (editor vs viewer)
 - Stretch: export to Markdown (.md) and HTML
 
@@ -50,4 +54,4 @@ Quick review path: sign in as Alice, create a document, format some text, share 
 1. Version history with restore
 2. Warn when someone else saved first (conflict detection)
 3. Export to PDF
-4. Playwright browser test of the share flow
+4. Rate limiting on the API and real authentication

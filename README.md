@@ -13,7 +13,7 @@ A lightweight collaborative document editor, built for the Ajaia AI-Native Full 
 - **File upload:** import a `.txt`, `.md` or `.docx` file (max 2 MB) as a new document, or insert a file into the open document
 - **Sharing:** the owner shares by email with "Can edit" or "Can view" access, changes access, or removes it
 - **Owned vs shared:** the home page lists "My documents" and "Shared with me" separately, with role badges
-- **Familiar layout:** a document home screen with "Start a new document", search and filter tabs, page-style editor with a formatting bar, a share drawer, avatars, toasts, a word count, and a delete confirmation dialog
+- **Familiar layout:** drag a file onto the home page to import it, a text style menu (Normal text, Heading 1 to 3), and keyboard shortcuts; a document home screen with "Start a new document", search and filter tabs, page-style editor with a formatting bar, a share drawer, avatars, toasts, a word count, and a delete confirmation dialog
 - **Export:** download any document as Markdown (.md) or a web page (.html)
 - **Persistence:** documents and shares are stored in Postgres and survive refreshes and redeploys
 
@@ -55,19 +55,34 @@ echo 'DATABASE_URL="postgresql://localhost/ajaia"' > .env.local
 ## Tests and checks
 
 ```bash
-npm test            # unit tests, plus the sharing integration test when DATABASE_URL is set
-npm run typecheck
-npm run lint
+npm run check       # lint + type check + all unit and integration tests
+npm test            # unit tests, plus integration tests when DATABASE_URL is set
+npm run test:e2e    # browser tests (Playwright); run `npx playwright install chromium` once first
 npm run build
 ```
 
-- `tests/access.test.ts`: role and permission rules
-- `tests/validation.test.ts`: input validation
-- `tests/importers.test.ts`: .txt, .md and .docx conversion and rejection of bad files
-- `tests/export.test.ts`: Markdown and HTML export
-- `tests/sharing.integration.test.ts`: the full sharing flow against a real database (owner, viewer, editor, revoke). It is skipped when no database is configured.
+| Suite | What it covers |
+| --- | --- |
+| `tests/unit/access.test.ts` | Owner, editor and viewer permission rules |
+| `tests/unit/validation.test.ts` | Title, content and share input validation |
+| `tests/unit/importers.test.ts` | .txt, .md and .docx conversion, rejected types, bad .docx |
+| `tests/unit/sanitize.test.ts` | Unsafe HTML (scripts, event handlers, javascript: links) is stripped |
+| `tests/unit/export.test.ts` | Markdown and HTML export |
+| `tests/unit/http.test.ts` | Error responses: status codes, readable messages, no leaked internals |
+| `tests/integration/sharing.test.ts` | Full sharing flow on a real database: viewer, editor, revoke |
+| `tests/integration/api.test.ts` | Real API route handlers: 401 without a session, create, rename, save and reload with formatting, validation errors, sanitizing, owned vs shared lists, 403 for viewers, import, health |
+| `tests/e2e/main-flow.spec.ts` | Real browser: create, format, rename, reload (persistence), share as viewer, open as Bob read-only, import a .md file, reject an unsupported file |
 
-To run the integration test: `DATABASE_URL="postgresql://..." npm test`
+31 unit and integration tests and 3 browser tests, all passing. Integration and browser tests need `DATABASE_URL`; they are skipped otherwise.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check, all tests against a Postgres service, the production build, and the browser tests on every push.
+
+## Production readiness
+
+- **Security:** server-side permission checks on every request, 404 (not 403) for documents you cannot see, HTML sanitized on save and import with an allow-list, parameterized SQL, httpOnly SameSite cookies, and security headers (no framing, nosniff, HSTS, strict referrer).
+- **Reliability:** autosave with ordered saves and retry, a small connection pool sized for serverless, idempotent schema setup under an advisory lock, a `/api/health` endpoint that checks the database, and friendly error and not-found pages.
+- **Validation:** Zod schemas on every input, a 2 MB upload limit, a 1 MB document limit and a 200 character title limit, all in `config/`.
+- **Not production-grade on purpose:** sign-in is mocked with seeded users, as the brief allows. Real auth is the first thing to add.
 
 ## Deploy (Vercel)
 
