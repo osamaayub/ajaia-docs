@@ -2,7 +2,8 @@
 
 A lightweight collaborative document editor, built for the Ajaia AI-Native Full Stack Developer assignment.
 
-**Live app:** LIVE_URL_HERE
+**Live app:** https://ajaia-docs-wine-sigma.vercel.app
+**Source code:** https://github.com/osamaayub/ajaia-docs
 **Walkthrough video:** see `VIDEO_URL.txt`
 
 ## What it does

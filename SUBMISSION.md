@@ -1,8 +1,8 @@
 # Submission: AI-Native Full Stack Developer Assignment
 
 **Candidate:** Osama Ayub
-**Live app:** LIVE_URL_HERE
-**Source code:** GITHUB_URL_HERE (also included in this folder)
+**Live app:** https://ajaia-docs-wine-sigma.vercel.app
+**Source code:** https://github.com/osamaayub/ajaia-docs (also included in this folder)
 **Walkthrough video:** see `VIDEO_URL.txt`
 
 ## Included
