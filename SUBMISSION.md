@@ -16,7 +16,7 @@
 | This file | `SUBMISSION.md` |
 | Walkthrough video link | `VIDEO_URL.txt` |
 | Sample files for upload testing | `samples/` (.txt, .md, .docx) |
-| Screenshots | `screenshots/` |
+| Screenshots and demo GIF | `screenshots/` (`demo.gif` shows the full flow: create, format, share, open as Bob) |
 
 ## Test accounts
 

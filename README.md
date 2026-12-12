@@ -29,7 +29,9 @@ Login is mocked. Pick a seeded user on the login page. No password is needed.
 
 **To review sharing:** sign in as Alice, create a document and share it with `bob@ajaia.test`. Then click "Switch user", sign in as Bob, and open it from "Shared with me". Using a second browser or a private window lets you stay signed in as both users at once.
 
-Sample files to test import are in `samples/`.
+Sample files to test import are in `samples/`. A short demo of the full flow is in `screenshots/demo.gif`.
+
+![Demo](screenshots/demo.gif)
 
 ## Run locally
 
