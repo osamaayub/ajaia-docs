@@ -220,7 +220,7 @@ export function Dashboard({ user, initialFilter = "all" }: { user: User; initial
       />
 
       <h1 className="sr-only">Documents</h1>
-      <StartStrip busy={creating} importing={uploading} onCreate={createDoc} onImport={importFile} />
+      <StartStrip busy={creating} importing={uploading} onCreate={createDoc} onImportClick={() => importInput.current?.click()} />
 
       <div className="mx-auto max-w-[1100px] space-y-5 px-4 py-6 sm:px-6">
         <Alert message={error} onClose={() => setError(null)} />

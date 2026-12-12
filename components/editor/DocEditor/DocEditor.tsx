@@ -232,8 +232,9 @@ function EditorWorkspace({ doc, user }: { doc: DocDetail; user: User }) {
         print: () => window.print(),
       },
       outlineVisible: outlineOpen,
+      zoom,
     });
-  }, [editor, canEdit, isOwner, router, toast, exportAs, outlineOpen]);
+  }, [editor, canEdit, isOwner, router, toast, exportAs, outlineOpen, zoom]);
 
   const toolbarUi = useMemo(() => ({ openLink: () => setLinkOpen(true), print: () => window.print() }), []);
 

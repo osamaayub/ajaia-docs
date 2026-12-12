@@ -51,9 +51,10 @@ export interface MenuContext {
     print: () => void;
   };
   outlineVisible?: boolean;
+  zoom?: number;
 }
 
-export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = false }: MenuContext): Menu[] {
+export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = false, zoom = 100 }: MenuContext): Menu[] {
   const ro = !canEdit;
   const file: MenuEntry[] = [
     { id: "new", label: "New document", onSelect: a.newDocument },
@@ -85,11 +86,11 @@ export function buildMenus({ canEdit, isOwner, actions: a, outlineVisible = fals
       id: "view",
       label: "View",
       items: [
-        { id: "outline", label: outlineVisible ? "Hide document tabs" : "Show document tabs", shortcut: "Ctrl+Alt+H", onSelect: a.toggleOutline },
+        { id: "outline", label: outlineVisible ? "Hide document tabs" : "Show document tabs", shortcut: "Ctrl+Alt+H", checked: outlineVisible, onSelect: a.toggleOutline },
         "separator",
-        { id: "zoom-100", label: "Zoom 100%", onSelect: () => a.zoom(100) },
-        { id: "zoom-125", label: "Zoom 125%", onSelect: () => a.zoom(125) },
-        { id: "zoom-150", label: "Zoom 150%", onSelect: () => a.zoom(150) },
+        { id: "zoom-100", label: "Zoom 100%", checked: zoom === 100, onSelect: () => a.zoom(100) },
+        { id: "zoom-125", label: "Zoom 125%", checked: zoom === 125, onSelect: () => a.zoom(125) },
+        { id: "zoom-150", label: "Zoom 150%", checked: zoom === 150, onSelect: () => a.zoom(150) },
       ],
     },
     {

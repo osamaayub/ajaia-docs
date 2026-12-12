@@ -7,7 +7,12 @@ import { Icon } from "@/components/ui";
 /** Left-hand "Document tabs" panel, styled after Google Docs. This editor has a single
  * tab per document, so the "+" is a placeholder; the heading list under it still works. */
 export function DocumentOutline({ editor, onClose }: { editor: Editor; onClose: () => void }) {
-  const items = useEditorState({ editor, selector: ({ editor: e }) => getOutline(e.getJSON()) });
+  const { items, cursor } = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({ items: getOutline(e.getJSON()), cursor: e.state.selection.from }),
+  });
+  // The heading the cursor is currently in or just past, like Google Docs' bolded outline entry.
+  const activePos = [...items].reverse().find((item) => item.pos <= cursor)?.pos;
 
   function jump(pos: number) {
     editor.chain().focus().setTextSelection(pos).scrollIntoView().run();
@@ -47,7 +52,10 @@ export function DocumentOutline({ editor, onClose }: { editor: Editor; onClose: 
                   type="button"
                   onClick={() => jump(item.pos)}
                   style={{ paddingLeft: `${(item.level - 1) * 12 + 8}px` }}
-                  className={`block w-full truncate rounded py-1 pr-2 text-left text-sm hover:bg-black/5 ${item.level === 1 ? "text-ink" : "text-ink-soft"}`}
+                  aria-current={item.pos === activePos ? "true" : undefined}
+                  className={`block w-full truncate rounded py-1 pr-2 text-left text-sm hover:bg-black/5 ${
+                    item.pos === activePos ? "bg-accent-soft font-medium text-ink" : item.level === 1 ? "text-ink" : "text-ink-soft"
+                  }`}
                 >
                   {item.text}
                 </button>
